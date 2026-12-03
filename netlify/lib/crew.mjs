@@ -154,15 +154,21 @@ export async function stopWork({ eventId, userIds, end, by }) {
   return { ok: true, stopped: done.map((d) => d.userId) };
 }
 
-export async function fixStart({ eventId, userId, start }) {
-  const running = await getRunning();
-  const rec = running[userId];
-  if (!rec || rec.eventId !== eventId) return { ok: false, error: "They're not on this job anymore." };
+// Change when one or more people on a job started (Fix time). People no longer on
+// this job are skipped.
+export async function fixStart({ eventId, userIds, start }) {
+  if (Date.parse(start) > Date.now() + 60_000) throw new UserError("Start time can't be in the future.");
   const t = cleanTime(start);
-  if (t > Date.now()) return { ok: false, error: "Start time can't be in the future." };
-  rec.start = t;
+  const running = await getRunning();
+  const fixed = [];
+  for (const uid of userIds) {
+    const rec = running[uid];
+    if (!rec || rec.eventId !== eventId) continue;
+    rec.start = t;
+    fixed.push(uid);
+  }
   await saveRunning(running);
-  return { ok: true };
+  return { ok: true, fixed };
 }
 
 // Called by the shop clock when someone clocks out while still on a job:

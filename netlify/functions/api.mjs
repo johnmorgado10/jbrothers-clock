@@ -6,7 +6,7 @@ import {
 } from "../lib/security.mjs";
 import * as hw from "../lib/homeworks.mjs";
 import * as crew from "../lib/crew.mjs";
-import { payrollWeek, averages, defaultWeek, addDays, mondayOf } from "../lib/payroll.mjs";
+import { payrollWeek, averages, defaultWeek, addDays, mondayOf, dateKey } from "../lib/payroll.mjs";
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -80,6 +80,19 @@ async function logPunch(entry) {
   await setJSON("punches", log.filter((p) => Date.parse(p.at) > cutoff));
 }
 
+const EARLIER_MAX_MS = 3 * 3600_000;
+async function badAdminPin(pin) {
+  const wait = await lockedFor("admin");
+  if (wait) return { error: `Too many tries. Wait ${wait} seconds.`, status: 429 };
+  const cfg = await getConfig();
+  if (!cfg.adminPin || !checkPin(String(pin || ""), cfg.adminPin)) {
+    await recordFailure("admin");
+    return { error: "Wrong admin PIN.", status: 401 };
+  }
+  await clearFailures("admin");
+  return null;
+}
+
 async function kiosk(req, path, context) {
   const device = await kioskDevice(req);
   const isShop = !!device;
@@ -87,6 +100,14 @@ async function kiosk(req, path, context) {
   const body = await req.json().catch(() => ({}));
 
   if (path === "kiosk/check") return json({ ok: true, shop: isShop, label: device?.label });
+
+  // "Started earlier?" at the shop clock: the admin PIN approves moving a clock-in back.
+  if (path === "kiosk/admin-check") {
+    if (!isShop) return json({ error: "Only on the shop clock." }, 403);
+    const bad = await badAdminPin(body.adminPin);
+    if (bad) return json({ error: bad.error }, bad.status);
+    return json({ ok: true });
+  }
 
   const who = await findByPin(body.pin, lockKey, isShop);
   if (who.error) return json({ error: who.error }, who.status);
@@ -105,9 +126,24 @@ async function kiosk(req, path, context) {
     if (body.action === "in") {
       if (!isShop) return json({ error: MSG_SHOP_ONLY, errorEs: MSG_SHOP_ONLY_ES, shopOnly: true }, 403);
       if (await crew.runningFor(who.userId)) return json({ ok: true, name: who.name, action: "in", already: true });
+      let earlier = null;
+      if (body.startedAt) {
+        const bad = await badAdminPin(body.adminPin);
+        if (bad) return json({ error: bad.error }, bad.status);
+        earlier = Date.parse(body.startedAt);
+        const now = Date.now();
+        if (!Number.isFinite(earlier) || earlier > now + 60_000) return json({ error: "That time hasn't happened yet." }, 400);
+        if (now - earlier > EARLIER_MAX_MS + 60_000) return json({ error: "Up to 3 hours back only." }, 400);
+        if (dateKey(earlier) !== dateKey(now)) return json({ error: "Only times from today." }, 400);
+      }
       const r = await hw.clockIn(who.userId);
-      if (r) await logPunch({ userId: who.userId, action: "in", source: "shop" });
-      return json({ ok: true, name: who.name, action: "in", already: !r, at: r?.createdAt || new Date().toISOString() });
+      let movedOk = null;
+      if (r && earlier) {
+        try { await hw.moveRunningStart(who.userId, new Date(earlier).toISOString()); movedOk = true; }
+        catch (err) { movedOk = false; await addFlag({ userId: who.userId, name: who.name, kind: "crew", reason: `Clock-in should start at an earlier time, but Homeworks didn't take it: ${err.message}` }); }
+      }
+      if (r) await logPunch({ userId: who.userId, action: "in", source: "shop", ...(earlier ? { movedBackTo: new Date(earlier).toISOString(), movedOk } : {}) });
+      return json({ ok: true, name: who.name, action: "in", already: !r, at: r ? (movedOk ? new Date(earlier).toISOString() : r.createdAt) : new Date().toISOString(), movedBack: !!movedOk });
     }
     if (body.action === "out") {
       // Still on a job in the crew clock? The job ends at this clock-out.
@@ -391,7 +427,7 @@ async function crewApi(req, path, context) {
     }
 
     case "crew/fix":
-      return json(await crew.fixStart({ eventId, userId: Number(body.userId), start: body.start }));
+      return json(await crew.fixStart({ eventId, userIds: body.userIds ? ids(body.userIds) : [Number(body.userId)], start: body.start }));
 
     case "crew/labor": {
       const v = await crew.visit(eventId);

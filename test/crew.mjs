@@ -148,6 +148,16 @@ const fixed = startAt - 30 * MIN;
 r = await call("crew/fix", { body: { eventId: 500, userId: 32102, start: iso(fixed) }, headers: juan });
 running = await crewLib.getRunning();
 t("fix start time", r.data.ok && running[32102].start === fixed, r.data);
+const both = fixed - 5 * MIN;
+r = await call("crew/fix", { body: { eventId: 500, userIds: [22210, 32102, 99999], start: iso(both) }, headers: juan });
+running = await crewLib.getRunning();
+t("fix start time for several at once", r.data.fixed?.length === 2 && running[22210].start === both && running[32102].start === both, r.data);
+r = await call("crew/fix", { body: { eventId: 500, userIds: [22210, 32102], start: iso(fixed) }, headers: juan }); // put Jose back
+await call("crew/fix", { body: { eventId: 500, userId: 22210, start: iso(startAt) }, headers: juan }); // and Pablo
+running = await crewLib.getRunning();
+t("old phones (one person) still work", running[22210].start === startAt && running[32102].start === fixed, running);
+r = await call("crew/fix", { body: { eventId: 500, userIds: [22210], start: iso(Date.now() + HOUR) }, headers: juan });
+t("future fix refused", r.status === 400, r);
 
 // ---- stop Pablo 20 min ago (he left earlier) ----
 const pabloEnd = Date.now() - 20 * MIN;

@@ -210,6 +210,20 @@ export async function clockIn(userId) {
   return data.clockInUser; // null = was already clocked in
 }
 
+// Move the start of someone's running shop timer earlier (admin-approved late clock-in).
+export async function moveRunningStart(userId, startIso) {
+  const data = await gql(
+    `query($u: SafeInt!) { timeEntries(where: { userId: { equals: $u }, isRunning: true }, take: 5) { id type startedAt } }`,
+    { u: userId }
+  );
+  const entry = data.timeEntries.find((e) => e.type === "GLOBAL_TIMER") || data.timeEntries[0];
+  if (!entry) throw new Error("No running timer to move.");
+  await gql(`mutation($id: SafeInt!, $i: UpdateTimeEntryInput!) { updateTimeEntry(timeEntryId: $id, input: $i) { id } }`, {
+    id: entry.id, i: { startedAt: startIso },
+  });
+  return entry.id;
+}
+
 export async function clockOut(userId) {
   const data = await gql(`mutation($u: SafeInt!) { clockOutUser(userId: $u) { id createdAt } }`, { u: userId });
   return data.clockOutUser; // null = wasn't clocked in

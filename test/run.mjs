@@ -172,6 +172,34 @@ const plog = JSON.parse(mem.get("punches"));
 t("phone clock-out + punch log", r.data.ok && !r.data.already && plog.at(-1).source === "phone" && plog.at(-1).lunch === false, { r: r.data, last: plog.at(-1) });
 
 // Phone lockout is per connection and doesn't affect the shop or other phones
+// "Started earlier?" at the shop clock: admin PIN, today only, up to 3 hours back
+await call("kiosk/clock", { body: { pin: "4826", action: "out", lunch: false }, headers: D });
+r = await call("kiosk/admin-check", { body: { pin: "4826", adminPin: "9090" } });
+t("earlier clock-in: not from a phone", r.status === 403, r);
+r = await call("kiosk/admin-check", { body: { pin: "4826", adminPin: "1111" }, headers: D });
+t("earlier clock-in: wrong admin PIN refused", r.status === 401, r);
+r = await call("kiosk/admin-check", { body: { pin: "4826", adminPin: "9090" }, headers: D });
+t("earlier clock-in: admin PIN ok", r.status === 200 && r.data.ok, r);
+r = await call("kiosk/clock", { body: { pin: "4826", action: "in", startedAt: new Date(Date.now() - 4 * 3600e3).toISOString(), adminPin: "9090" }, headers: D });
+t("earlier clock-in: more than 3 hours back refused", r.status === 400 && /3 hours/.test(r.data.error) && !clockedIn.has(2), r);
+r = await call("kiosk/clock", { body: { pin: "4826", action: "in", startedAt: new Date(Date.now() + 3600e3).toISOString(), adminPin: "9090" }, headers: D });
+t("earlier clock-in: future refused", r.status === 400, r);
+r = await call("kiosk/clock", { body: { pin: "4826", action: "in", startedAt: new Date(Date.now() - 3600e3).toISOString(), adminPin: "1234" }, headers: D });
+t("earlier clock-in: needs the admin PIN again", r.status === 401 && !clockedIn.has(2), r);
+const early = new Date(Date.now() - 90 * 60e3);
+early.setSeconds(0, 0);
+const sameDay = early.toLocaleDateString("en-CA", { timeZone: "America/New_York" }) === new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+r = await call("kiosk/clock", { body: { pin: "4826", action: "in", startedAt: early.toISOString(), adminPin: "9090" }, headers: D });
+if (sameDay) {
+  const run = entries.find((e) => e.userId === 2 && !e.endedAt);
+  t("earlier clock-in: running timer starts at the earlier time", r.status === 200 && r.data.movedBack && run && run.startedAt === early.toISOString() && r.data.at === early.toISOString(), { r: r.data, run });
+  const log = JSON.parse(mem.get("punches") || "[]");
+  t("earlier clock-in: logged for the payroll review", log.some((p) => p.userId === 2 && p.action === "in" && p.movedBackTo === early.toISOString() && p.movedOk === true), log.slice(-2));
+} else {
+  t("earlier clock-in: yesterday refused (test ran just after midnight)", r.status === 400, r);
+}
+r = await call("kiosk/clock", { body: { pin: "4826", action: "out", lunch: false }, headers: D });
+
 for (let i = 0; i < 5; i++) await call("kiosk/lookup", { body: { pin: "0002" }, ip: "6.6.6.6" });
 r = await call("kiosk/lookup", { body: { pin: "4826" }, ip: "6.6.6.6" });
 t("phone locked after 5 wrong", r.status === 429, r);

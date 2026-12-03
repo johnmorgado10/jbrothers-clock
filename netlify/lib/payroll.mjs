@@ -119,7 +119,7 @@ function clockTime(ms) {
 }
 
 // One worked day → IN, OUT, hours, lunch, problems.
-function summarizeDay(day, list, punches, trackingStart, todayKey) {
+export function summarizeDay(day, list, punches, trackingStart, todayKey) {
   const ivals = list
     .map((e) => [Date.parse(e.startedAt), e.endedAt ? Date.parse(e.endedAt) : null, e])
     .sort((a, b) => a[0] - b[0]);
@@ -151,6 +151,9 @@ function summarizeDay(day, list, punches, trackingStart, todayKey) {
   if (!lunch && trackingStart && day >= trackingStart && !running) {
     lunch = "?";
     if (!midnight) flags.push("Clocked out outside the shop clock. Check lunch.");
+  }
+  for (const p of punches.filter((x) => x.action === "in" && x.movedBackTo && dateKey(Date.parse(x.movedBackTo)) === day)) {
+    flags.push(`Clock-in moved back to ${clockTime(Date.parse(p.movedBackTo))} with the admin PIN${p.movedOk === false ? ", but Homeworks didn't take it. Fix it there" : ""}.`);
   }
   if (!running && !midnight && hours > LONG_DAY_HOURS) flags.push(`Long day (${hours.toFixed(1)} h).`);
   if (!running && hours > 0 && hours < SHORT_DAY_HOURS) flags.push(`Short day (${hours.toFixed(1)} h).`);

@@ -220,6 +220,15 @@
   .linkbtn { background: none; border: 0; color: var(--green-700); font-weight: 700; font-size: 13px; padding: 4px 0; }
   .th .x { cursor: pointer; }
   .chip.skip { background: var(--danger-bg); color: var(--danger); }
+  /* Quick taps are taps: no double-tap zoom anywhere (pinch zoom still works). */
+  * { touch-action: manipulation; }
+  .when { display: flex; align-items: center; gap: 10px; border: 2px solid var(--brown-300); border-radius: var(--r-md); padding: 6px 6px 6px 14px; background: var(--brown-100); margin: 4px 0 2px; }
+  .when span { font-weight: 700; color: var(--brown); font-size: 14px; flex: none; }
+  .when input { flex: 1; width: 100%; min-width: 0; font: 700 22px var(--font-body, inherit); color: var(--ink); border: 0; background: transparent; padding: 8px 4px; text-align: right; min-height: 52px; font-variant-numeric: tabular-nums; }
+  .when input:focus { outline: 3px solid var(--green); border-radius: 10px; }
+  .when .now { border: 1.5px solid var(--brown-300); background: #fff; border-radius: 999px; padding: 8px 12px; font-weight: 700; font-size: 13px; color: var(--brown); min-height: 40px; }
+  .whenhint { font-size: 12.5px; color: var(--gray); margin: 4px 2px 6px; }
+  .serr { color: var(--danger); font-weight: 600; font-size: 13.5px; min-height: 18px; margin-top: 8px; }
   /* Room for the "Powered by Netlify" badge in the bottom-right corner, so it never covers a button. */
   .bar { padding-bottom: 72px; }
   .sheet { padding-bottom: 80px; }
@@ -421,7 +430,7 @@ function applyLocal(v, item) {
   switch (item.type) {
     case "start": for (const u of b.userIds) v.running[u] = at; break;
     case "stop": for (const u of b.userIds) if (v.running[u] != null) { const st = v.running[u], en = Math.max(Date.parse(b.end), st + 60000); v.done += (en - st) / 3600000; (v.entries ||= []).push({ id: "local" + item.qid + u, userId: +u, start: st, end: en, local: true }); delete v.running[u]; } break;
-    case "fix": if (v.running[b.userId] != null) v.running[b.userId] = Date.parse(b.start); break;
+    case "fix": for (const u of b.userIds || [b.userId]) if (v.running[u] != null) v.running[u] = Date.parse(b.start); break;
     case "entries": {
       const dur = (e) => (e.end - e.start) / 3600000;
       for (const up of b.update) { const e = (v.entries || []).find((x) => x.id === up.id); if (e) { v.done -= dur(e); e.start = Date.parse(up.start); e.end = Date.parse(up.end); v.done += dur(e); } }
@@ -692,6 +701,17 @@ function openSheet(html) { $("sheet").innerHTML = `<div class="grab"></div>` + h
 function closeSheet() { $("scrim").classList.remove("on"); }
 $("scrim").onclick = (e) => { if (e.target === $("scrim")) closeSheet(); };
 
+// ---------- time fields (the phone's own time wheel) ----------
+const hhmm = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+// A picked "HH:MM" on the same day as ref (today by default).
+const atTime = (t, ref = now()) => { const d = new Date(ref); const [h, mi] = t.split(":").map(Number); d.setHours(h, mi, 0, 0); return d.getTime(); };
+const whenBox = (label, value) => `<div class="when"><span>${label}</span><input type="time" id="when" value="${value}" aria-label="${label}"><button class="now" type="button" id="whennow">Now</button></div>`;
+function wireWhen(get, set) {
+  const inp = $("when");
+  inp.onchange = () => { if (inp.value) set(inp.value); };
+  $("whennow").onclick = () => set(hhmm(now()));
+}
+
 function pickSheet(v, adding) {
   const m = v.running || {};
   const people = crewList.length ? crewList : [{ id: me.id, name: me.name, clockedIn: true }];
@@ -699,6 +719,7 @@ function pickSheet(v, adding) {
   const others = people.filter((c) => !v.assigned.includes(c.id) && m[c.id] == null).map((c) => c.id);
   const person = (id) => people.find((c) => c.id === id);
   const sel = new Set(adding ? [] : assigned.filter((id) => person(id).clockedIn && !jobOf(id)));
+  let when = hhmm(now()), picked = false;
   const row = (id) => {
     const c = person(id), j = jobOf(id);
     const sub = j ? `<small class="warn">On ${esc(j.title)}. Starting here moves them.</small>` :
@@ -709,14 +730,20 @@ function pickSheet(v, adding) {
     openSheet(`
       <h2>${adding ? "Add to this job" : "Who's working?"}</h2>
       <p>${esc(v.title)} · ${esc(v.customer)}</p>
+      ${whenBox("Started at", when)}<div class="whenhint">Leave it on now, or pick when they really started.</div>
       ${assigned.length ? `<div class="label sec">Assigned to this visit</div>${assigned.map(row).join("")}` : ""}
       ${others.length ? `<div class="label sec">Someone else</div>${others.map(row).join("")}` : ""}
+      <div class="serr" id="serr"></div>
       <div class="row2"><button class="btn btn-ghost" type="button" id="cx">Cancel</button><button class="btn btn-primary" type="button" id="go">${I.play} Start ${sel.size || ""}</button></div>`);
     $("sheet").querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { const id = +b.dataset.p; sel.has(id) ? sel.delete(id) : sel.add(id); draw(); }));
+    wireWhen(() => when, (t) => { when = t; picked = t !== hhmm(now()); draw(); });
     $("cx").onclick = closeSheet;
     $("go").onclick = () => {
-      if (!sel.size) { toast("Pick at least one person"); return; }
-      const at = new Date().toISOString(), who = [...sel];
+      if (!sel.size) { $("serr").textContent = "Pick at least one person."; return; }
+      const startMs = picked ? atTime(when) : now();
+      if (startMs > now() + 60000) { $("serr").textContent = "That time hasn't happened yet."; return; }
+      if (now() - startMs > 16 * 3600000) { $("serr").textContent = "That's too far back. Use Time tracking for earlier days."; return; }
+      const at = new Date(startMs).toISOString(), who = [...sel];
       // Anyone moved from another visit on this phone: end it there too.
       for (const u of who) { const j = jobOf(u); if (j && j.eventId !== v.id && visits[j.eventId]) { const o = visits[j.eventId]; o.done += (Date.parse(at) - o.running[u]) / 3600000; delete o.running[u]; saveVisit(o); } }
       closeSheet();
@@ -730,26 +757,29 @@ function stopSheet(v, preselect) {
   const m = v.running || {};
   const ids = Object.keys(m).map(Number);
   const sel = new Set(preselect);
-  let end = Math.floor(now() / 60000) * 60000;
-  const earliest = () => Math.max(...[...sel].map((id) => m[id]));
+  let when = hhmm(now()), picked = false;
+  const endMs = () => (picked ? atTime(when) : now());
   const draw = () => {
+    const end = endMs();
     openSheet(`<h2>Stop work</h2><p>Who's done, and when did they stop?</p>
-      ${ids.map((id) => `<button class="pick ${sel.has(id) ? "on" : ""}" type="button" data-p="${id}"><span class="box">${I.check}</span><span class="avatar">${esc(initials(nameOf(id)))}</span><span class="n"><b>${esc(nameOf(id))}</b><small>Started ${t12(m[id])} · ${hms(end - m[id])}</small></span></button>`).join("")}
-      <div class="label sec">Stopped at</div>
-      <div class="stepper"><button type="button" id="mn" aria-label="5 minutes earlier">−</button><b>${t12(end)}</b><button type="button" id="pl" aria-label="5 minutes later">+</button></div>
-      <p style="text-align:center">${now() - end < 90000 ? "Now" : "Earlier"} · tap − if they left earlier</p>
+      ${whenBox("Stopped at", when)}<div class="whenhint">Pick an earlier time if they left before now.</div>
+      ${ids.map((id) => `<button class="pick ${sel.has(id) ? "on" : ""}" type="button" data-p="${id}"><span class="box">${I.check}</span><span class="avatar">${esc(initials(nameOf(id)))}</span><span class="n"><b>${esc(nameOf(id))}</b><small>Started ${t12(m[id])} · ${hms(Math.max(0, end - m[id]))}</small></span></button>`).join("")}
+      <div class="serr" id="serr"></div>
       <div class="row2"><button class="btn btn-ghost" type="button" id="cx">Cancel</button><button class="btn btn-brown" type="button" id="go">${I.stop} Stop ${sel.size === ids.length ? "everyone" : sel.size}</button></div>`);
     $("sheet").querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { const id = +b.dataset.p; sel.has(id) ? sel.delete(id) : sel.add(id); draw(); }));
-    $("mn").onclick = () => { if (!sel.size) return; end = Math.max(earliest() + 60000, end - 300000); draw(); };
-    $("pl").onclick = () => { end = Math.min(now(), end + 300000); draw(); };
+    wireWhen(() => when, (t) => { when = t; picked = t !== hhmm(now()); draw(); });
     $("cx").onclick = closeSheet;
     $("go").onclick = () => {
-      if (!sel.size) { toast("Pick at least one person"); return; }
+      if (!sel.size) { $("serr").textContent = "Pick at least one person."; return; }
+      const end = endMs();
+      if (end > now() + 60000) { $("serr").textContent = "That time hasn't happened yet."; return; }
+      const late = [...sel].filter((id) => end <= m[id]);
+      if (late.length) { $("serr").textContent = `${late.map(firstOf).join(", ")} started after that time.`; return; }
       const rows = [...sel].map((id) => [firstOf(id), end - m[id]]);
       act("stop", v.id, { userIds: [...sel], end: new Date(end).toISOString() });
       openSheet(`
         <h2>${offline ? "Saved on this phone" : "Saved to Homeworks"}</h2>
-        <p>Job time ${offline ? "goes to each person's timesheet when signal is back" : "added to each person's timesheet"}, ending at ${t12(end)}. They're back on shop / drive time.</p>
+        <p>Job time ${offline ? "goes to each person's timesheet when signal is back" : "added to each person's timesheet"}, ending at ${t12(end)}. Anyone who was on the shop clock goes back on shop / drive time.</p>
         <div class="summary">${rows.map(([n, ms]) => `<div><span>${esc(n)}</span><b>${hms(ms)}</b></div>`).join("")}</div>
         <button class="btn btn-primary" style="width:100%;margin-top:12px" type="button" id="cx">Done</button>`);
       $("cx").onclick = closeSheet;
@@ -858,16 +888,27 @@ function editSheet(v, u) {
 }
 
 function fixSheet(v, cid) {
-  let st = v.running[cid];
+  const m = v.running || {};
+  const ids = Object.keys(m).map(Number);
+  const sel = new Set([cid]);
+  let when = hhmm(m[cid]);
   const draw = () => {
-    openSheet(`<h2>Fix start time</h2><p>${esc(nameOf(cid))} started late or early? Adjust when their job time began.</p>
-      <div class="stepper"><button type="button" id="mn" aria-label="5 minutes earlier">−</button><b>${t12(st)}</b><button type="button" id="pl" aria-label="5 minutes later">+</button></div>
-      <p style="text-align:center">Moves in 5-minute steps</p>
-      <div class="row2"><button class="btn btn-ghost" type="button" id="cx">Cancel</button><button class="btn btn-primary" type="button" id="sv">Save</button></div>`);
-    $("mn").onclick = () => { st = Math.max(now() - 16 * 3600000, st - 300000); draw(); };
-    $("pl").onclick = () => { st = Math.min(now(), st + 300000); draw(); };
+    openSheet(`<h2>Fix start time</h2><p>Who started at a different time? Check everyone it applies to.</p>
+      ${whenBox("Started at", when)}<div class="whenhint">Tap the time to scroll the hours and minutes.</div>
+      <div class="label sec">Apply to</div>
+      ${ids.map((id) => `<button class="pick ${sel.has(id) ? "on" : ""}" type="button" data-p="${id}"><span class="box">${I.check}</span><span class="avatar">${esc(initials(nameOf(id)))}</span><span class="n"><b>${esc(nameOf(id))}</b><small>Started ${t12(m[id])}</small></span></button>`).join("")}
+      <div class="serr" id="serr"></div>
+      <div class="row2"><button class="btn btn-ghost" type="button" id="cx">Cancel</button><button class="btn btn-primary" type="button" id="sv">Save for ${sel.size}</button></div>`);
+    $("sheet").querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { const id = +b.dataset.p; sel.has(id) ? sel.delete(id) : sel.add(id); draw(); }));
+    wireWhen(() => when, (t) => { when = t; draw(); });
     $("cx").onclick = closeSheet;
-    $("sv").onclick = () => { closeSheet(); act("fix", v.id, { userId: cid, start: new Date(st).toISOString() }, "Start time updated"); };
+    $("sv").onclick = () => {
+      if (!sel.size) { $("serr").textContent = "Pick at least one person."; return; }
+      const st = atTime(when, m[cid]);
+      if (st > now() + 60000) { $("serr").textContent = "That time hasn't happened yet."; return; }
+      closeSheet();
+      act("fix", v.id, { userIds: [...sel], start: new Date(st).toISOString() }, `Start time set to ${t12(st)} for ${[...sel].map(firstOf).join(", ")}`);
+    };
   };
   draw();
 }

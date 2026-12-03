@@ -169,4 +169,15 @@ t("crew per day = all hours / all days", near(A.crew.perDay, Math.round(sumT / s
 const A2 = await P.averages("2026-10-12", "2026-10-25", { nowMs: now, hidden: [5] });
 t("2-week range halves per-week; hidden excluded", Math.abs(A2.workers.find((w) => w.id === 2).perWeek - ap.total / 2) < 0.0002 && !A2.workers.some((w) => w.id === 5), A2);
 
+// Earlier clock-in with the admin PIN shows on the review list
+{
+  const day = "2026-12-03";
+  const list = [{ startedAt: "2026-12-03T12:00:00.000Z", endedAt: "2026-12-03T21:00:00.000Z", notes: "Before 30 min of 30 min lunch deducted (shop clock)" }];
+  const punches = [{ action: "in", movedBackTo: "2026-12-03T12:00:00.000Z", movedOk: true, at: "2026-12-03T15:00:00.000Z" }];
+  const d = P.summarizeDay(day, list, punches, null, "2026-12-04");
+  t("moved-back clock-in flagged for review", d.flags.some((f) => /Clock-in moved back to 7:00 AM with the admin PIN\.$/.test(f)), d.flags);
+  const d2 = P.summarizeDay(day, list, [{ ...punches[0], movedOk: false }], null, "2026-12-04");
+  t("failed move flagged too", d2.flags.some((f) => /didn't take it/.test(f)), d2.flags);
+}
+
 console.log(`\n${ok} passed, ${fail} failed`);
