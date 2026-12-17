@@ -7,6 +7,7 @@ import {
 import * as hw from "../lib/homeworks.mjs";
 import * as crew from "../lib/crew.mjs";
 import { payrollWeek, averages, defaultWeek, addDays, mondayOf, dateKey } from "../lib/payroll.mjs";
+import * as p4p from "../lib/p4p.mjs";
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -153,6 +154,7 @@ async function kiosk(req, path, context) {
       } catch (err) {
         await addFlag({ userId: who.userId, name: who.name, kind: "crew", reason: `Clocked out while on a job, but the job time couldn't be saved: ${err.message}` });
       }
+      try { await crew.stopShopForClockOut(who.userId, Date.now()); } catch (err) { console.error(err); }
       const out = await hw.clockOut(who.userId);
       const r = out || (job ? { createdAt: new Date(job.end).toISOString() } : null);
       if (!r) return json({ ok: true, name: who.name, action: "out", already: true });
@@ -333,6 +335,41 @@ async function admin(req, path) {
       return json({ ok: true });
     }
 
+    // ---------- P4P (/p4p) ----------
+    case "admin/p4p": {
+      const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "");
+      if (!ok(body.from) || !ok(body.to) || body.from > body.to) return json({ error: "Pick a start date before the end date." }, 400);
+      if ((Date.parse(body.to) - Date.parse(body.from)) / 86400_000 > 120) return json({ error: "Pick 4 months or less." }, 400);
+      return json(await p4p.p4pPeriod(body.from, body.to));
+    }
+
+    case "admin/p4p-people":
+      return json(await p4p.p4pPeople());
+
+    case "admin/p4p-settings": {
+      const { people } = await p4p.p4pPeople();
+      if (body.save) return json({ settings: await p4p.saveSettings(body.save, people) });
+      return json({ settings: await p4p.getSettings(people) });
+    }
+
+    case "admin/p4p-adjust": {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(body.date || "") || !Number(body.userId)) return json({ error: "Missing day or person." }, 400);
+      if (body.op !== "delete") {
+        const amt = Number(body.amt);
+        if (!Number.isFinite(amt) || Math.abs(amt) > 5000) return json({ error: "Enter an amount between -$5,000 and $5,000." }, 400);
+        if (body.slip && amt > 0) return json({ error: "A yellow slip takes money off, so make the amount negative." }, 400);
+      }
+      return json(await p4p.saveAdjustment({ ...body, userId: Number(body.userId) }));
+    }
+
+    case "admin/p4p-note":
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(body.date || "") || !Number(body.userId)) return json({ error: "Missing day or person." }, 400);
+      return json(await p4p.saveNote({ ...body, userId: Number(body.userId) }));
+
+    case "admin/p4p-pm":
+      if (!Number(body.eventId)) return json({ error: "Missing visit." }, 400);
+      return json(await p4p.savePm({ eventId: Number(body.eventId), split: body.split }));
+
     case "admin/flags":
       return json({ flags: await getJSON("flags", []) });
 
@@ -487,6 +524,40 @@ async function crewApi(req, path, context) {
       if (!["before", "after", "event", "prop"].includes(body.kind)) return json({ error: "Unknown photo type." }, 400);
       if (!/^image\/(jpeg|png|heic|webp)$/.test(body.contentType || "")) return json({ error: "Only photos can be added." }, 400);
       return json(await crew.addPhoto({ eventId, propertyId: Number(body.propertyId), kind: body.kind, contentType: body.contentType, data: String(body.data || "") }));
+    }
+
+    case "crew/shop":
+      return json({ running: await crew.shopRunning() });
+
+    case "crew/shop-start": {
+      const who = ids(body.userIds);
+      if (!who.length) return json({ error: "Pick at least one person." }, 400);
+      return json(await crew.shopStart({ userIds: who, at: body.at, by }));
+    }
+
+    case "crew/shop-stop": {
+      const who = ids(body.userIds);
+      if (!who.length) return json({ error: "Pick at least one person." }, 400);
+      return json(await crew.shopStop({ userIds: who, end: body.end, by }));
+    }
+
+    case "crew/video-start": {
+      if (!["before", "after", "event", "prop"].includes(body.kind)) return json({ error: "Unknown media type." }, 400);
+      if (!/^video\/[\w.+-]+$/.test(body.contentType || "")) return json({ error: "Only videos can be added here." }, 400);
+      return json(await crew.videoStart({ id: randomToken(12), eventId, propertyId: Number(body.propertyId), kind: body.kind, contentType: body.contentType, size: Number(body.size), userId: uid, by }));
+    }
+
+    case "crew/video-chunk":
+      return json(await crew.videoChunk({ id: String(body.id || ""), n: Number(body.n), data: body.data, userId: uid }));
+
+    case "crew/video-finish": {
+      const meta = await crew.videoReady({ id: String(body.id || ""), userId: uid });
+      // The background job puts the pieces together and sends the video to Homeworks.
+      const res = await fetch(new URL("/.netlify/functions/video-upload-background", req.url), {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: meta.id, token: meta.token }),
+      });
+      if (!res.ok && res.status !== 202) return json({ error: "Couldn't start the video upload. It will try again." }, 503);
+      return json({ ok: true });
     }
 
     case "crew/photo-remove":

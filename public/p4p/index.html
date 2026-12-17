@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/img/icon-192.png">
+<title>P4P · J-Brothers Landscaping</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f7f3;--card:#fff;--soft:#f4f5ee;--ink:#1c1a14;--muted:#6b6b66;--rule:#e6e3dc;--hl:#eef2e1;--side:#556a19;--g:#556a19;--gt:#e8ecdb;--br:#684500;--brt:#f3efe7;--warn:#a8730f;--warnbtn:#b7801a;--warnt:#f8eed8;--bad:#a23b22;--badt:#f6e4de;--sh:0 1px 2px rgba(46,31,0,.06),0 6px 20px -10px rgba(46,31,0,.18)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Instrument Sans","Helvetica Neue",Arial,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+svg{display:block}
+:focus-visible{outline:3px solid rgba(85,106,25,.5);outline-offset:2px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+.app.min{grid-template-columns:76px minmax(0,1fr)}
+aside{background:var(--side);color:#fff;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;overflow-y:auto;z-index:20}
+.brand{display:flex;align-items:center;gap:12px;padding:22px 22px 26px;font-weight:700;font-size:26px;letter-spacing:-.02em;color:#fff;text-decoration:none}
+.brand img{width:44px;height:auto;flex:none}
+nav{display:flex;flex-direction:column;gap:2px}
+nav a{display:flex;align-items:center;gap:14px;color:#fff;text-decoration:none;padding:13px 22px;font-size:16px;border-radius:0 16px 16px 0}
+nav a:hover{background:rgba(255,255,255,.1)}
+nav a.on{background:var(--bg);color:var(--g);font-weight:600}
+nav svg{width:21px;height:21px;flex:none}
+.sidefoot{margin-top:auto;padding:18px 22px;font-size:13px;line-height:1.45;color:rgba(255,255,255,.85)}
+.sidefoot a{color:#fff}
+.app.min nav span,.app.min .brand b,.app.min .sidefoot{display:none}
+.app.min nav a{justify-content:center;padding:13px 0}.app.min .brand{justify-content:center;padding:22px 0 26px}
+main{display:flex;flex-direction:column;min-height:100vh}
+.top{display:flex;align-items:center;gap:12px;padding:12px 32px;position:sticky;top:0;background:rgba(247,247,243,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:10}
+.iconbtn{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;border-radius:12px;cursor:pointer;color:var(--ink)}
+.iconbtn:hover{background:var(--soft)}.iconbtn svg{width:22px;height:22px}
+.pill{font-size:13px;font-weight:600;color:var(--br);background:var(--brt);padding:5px 12px;border-radius:999px;white-space:nowrap}
+.grow{flex:1}
+.toplinks{display:flex;gap:16px;font-size:14px}.toplinks a{color:var(--g);font-weight:600;text-decoration:none}
+.page{padding:6px 44px 72px;width:100%;max-width:1520px}
+@media(max-width:900px){.app,.app.min{grid-template-columns:minmax(0,1fr)}aside{position:fixed;left:0;top:0;width:250px;transform:translateX(-100%);transition:transform .2s}.app.open aside{transform:none;box-shadow:0 0 40px rgba(0,0,0,.3)}.app.min nav span,.app.min .brand b,.app.min .sidefoot{display:revert}.page{padding:6px 14px 64px}.top{padding:8px 10px}.toplinks{display:none}.wide{display:none}}
+h1{font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.1;margin:16px 0 20px}
+h2{font-size:19px;font-weight:600;margin:0}
+.ph{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}.ph h1{margin-right:auto}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid transparent;background:var(--g);color:#fff;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn:hover{filter:brightness(1.08)}.btn svg{width:18px;height:18px}
+.btn.dark{background:#684500}.btn.ghost{background:var(--card);color:var(--ink);border-color:var(--rule)}.btn.ghost:hover{background:var(--soft);filter:none}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}.btn.bad{background:var(--bad)}
+.btn[disabled]{opacity:.55;cursor:default}
+.link{border:0;background:none;color:var(--g);font-weight:600;cursor:pointer;padding:6px 2px;font-size:14px;display:inline-flex;align-items:center;gap:4px;text-decoration:none;min-height:36px}
+.link svg{width:14px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--gt);color:var(--g);display:grid;place-items:center;font-weight:600;font-size:14px;flex:none}
+.sect{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--rule);padding:0 0 10px;margin:32px 0 16px}
+.box{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:18px 20px}
+.muted{color:var(--muted)}.note{font-size:13.5px;color:var(--muted);margin:6px 0 0}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;line-height:1.5;white-space:nowrap}
+.tag.ok{background:var(--gt);color:var(--g)}.tag.need{background:var(--warnt);color:var(--warn)}.tag.hw{background:var(--brt);color:var(--br)}.tag.in{background:var(--hl);color:var(--g);outline:1px solid rgba(85,106,25,.35)}.tag.bad{background:var(--badt);color:var(--bad)}.tag.sal{background:#eceae4;color:#55524a}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;font-weight:600;color:var(--muted);text-align:left;padding:11px 14px;white-space:nowrap}
+td{padding:11px 14px;border-top:1px solid var(--rule);vertical-align:middle}
+td.n,th.n{text-align:right}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+tfoot td{font-weight:700;border-top:2px solid var(--rule)}
+table.nowrap td,table.nowrap th{white-space:nowrap}
+.tablebox{background:var(--card);border-radius:16px;box-shadow:var(--sh);overflow:hidden}
+.empty{text-align:center;color:var(--muted);padding:34px 16px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--rule);margin:0 0 20px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:12px 22px;font-size:16px;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs button.on{color:var(--g);border-color:var(--g);font-weight:600}
+.fl{display:flex;flex-direction:column;gap:5px;margin:0 0 14px}.fl>span{font-size:13px;color:var(--muted);font-weight:500}
+input,select,textarea{width:100%;min-height:44px;border:1.5px solid var(--rule);border-radius:10px;background:#fff;padding:8px 12px;font-size:16px}
+textarea{min-height:88px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px rgba(85,106,25,.22)}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;min-height:0;accent-color:var(--g);margin:0;flex:none}
+.chk{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;min-height:36px}
+.sw{position:relative;display:inline-block;width:50px;height:28px;flex:none}
+.sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:14px;background:var(--rule);transition:.15s}
+.sw i::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw input:checked+i{background:var(--g)}.sw input:checked+i::after{left:25px}
+.sw input:focus-visible+i{outline:3px solid rgba(85,106,25,.5);outline-offset:2px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#2e1f00;color:#fff;padding:12px 20px;border-radius:12px;font-size:14.5px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:min(560px,92vw);text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.ov{position:fixed;inset:0;background:rgba(20,16,6,.5);display:grid;place-items:center;z-index:50;padding:16px;overflow-y:auto}
+.dlg{background:var(--card);border-radius:18px;width:min(520px,100%);padding:24px 24px 20px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);max-height:calc(100vh - 32px);overflow-y:auto}
+.dlg header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.dlg header h2{font-size:22px}
+.dlg footer{display:flex;justify-content:flex-end;gap:10px;margin-top:14px;flex-wrap:wrap}
+.xbtn{width:40px;height:40px;border-radius:50%;border:0;background:var(--soft);color:var(--muted);display:grid;place-items:center;cursor:pointer}.xbtn svg{width:18px}
+.loading{padding:60px 0;text-align:center;color:var(--muted)}
+.err{color:var(--bad);font-size:14px;margin:6px 0}
+/* home */
+.pos{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--soft);font-weight:700;font-size:14px}
+.pos.p1{background:var(--g);color:#fff}.pos.p2{background:var(--gt);color:var(--g)}.pos.p3{background:var(--brt);color:var(--br)}
+.emp{display:flex;align-items:center;gap:10px;font-weight:500}
+.mets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:1100px){.mets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.met{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:16px 18px}
+.met .mh{font-weight:600;display:flex;align-items:center;gap:6px;font-size:14.5px}
+.met .mh span{width:15px;color:var(--muted)}
+.met b{display:block;font-size:28px;font-weight:600;letter-spacing:-.02em;margin-top:4px}
+.met small{color:var(--muted);font-size:13px}
+.projrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr) auto;gap:16px;align-items:center;padding:12px 4px;border-top:1px solid var(--rule)}
+.projrow:first-child{border-top:0}
+.bar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;border-radius:6px}
+.lo{background:var(--g)}.mid{background:var(--warnbtn)}.hi{background:var(--bad)}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px}
+@media(max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}.projrow{grid-template-columns:minmax(0,1fr)}}
+.rings{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.ring{text-align:center}.ring .rh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:var(--muted)}
+.chip{background:var(--gt);color:var(--g);font-weight:600;font-size:13px;padding:3px 10px;border-radius:999px}
+.ring svg{width:min(180px,100%);height:auto;margin:0 auto}
+.flag{display:flex;gap:10px;padding:10px 4px;border-top:1px solid var(--rule);font-size:14.5px}.flag:first-child{border-top:0}
+.flag b{color:var(--warn);flex:none}
+/* time cards */
+.tcbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tcbar input[type=date]{width:auto}
+.tcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;align-items:start}
+.tc{background:var(--card);border-radius:16px;box-shadow:var(--sh);border:1px solid var(--rule);padding:16px 16px 18px}
+.tch{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+.tcn{flex:1}.tcn b{display:block;font-weight:600;font-size:16px;line-height:1.25}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.tcs{text-align:right}.tcs b{font-weight:600;white-space:nowrap}.tcs small{display:block;color:var(--muted);font-size:12px;line-height:1.1}
+.shift{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.shift div{background:var(--soft);border-radius:10px;padding:7px 10px}.shift small{display:block;font-size:11.5px;color:var(--muted)}.shift b{font-weight:600}
+.sub{border-top:1px solid var(--rule);padding-top:10px;margin-top:10px}
+.subh{font-weight:600;font-size:13px;color:var(--br);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:6px 0;font-size:14px}
+.vrow+.vrow{border-top:1px dashed var(--rule)}
+.vrow small{color:var(--muted);font-size:12.5px;grid-column:1}.vrow .amt{font-weight:600;text-align:right}
+.adj{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;font-size:14px}
+.adj.slip{background:var(--warnt);border-radius:8px;padding:6px 8px}
+.adj small{display:block;color:var(--muted);font-size:12.5px}
+.x{width:34px;height:34px;border:0;background:none;color:var(--muted);border-radius:8px;cursor:pointer;display:grid;place-items:center}.x:hover{background:var(--soft);color:var(--bad)}.x svg{width:15px}
+.addline{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.today{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:12px 0 0}
+.today div{background:var(--soft);border-radius:10px;padding:8px 10px}.today small{display:block;font-size:12px;color:var(--muted)}.today b{font-size:17px;font-weight:600}
+.today .win{background:var(--gt)}.today .win b{color:var(--g)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+@media(max-width:800px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:14px 16px}.stat small{display:block;color:var(--muted);font-size:13px}.stat b{font-size:22px;font-weight:600}
+.erh,details.erow summary{display:grid;grid-template-columns:minmax(0,1fr) 120px 120px 30px;gap:12px;align-items:center;padding:11px 16px}
+.erh{font-size:13px;font-weight:600;color:var(--muted)}
+.erh span:nth-child(n+2):nth-child(-n+3),details.erow summary>span:nth-child(n+2):nth-child(-n+3){text-align:right}
+details.erow{border-top:1px solid var(--rule)}details.erow summary{cursor:pointer;list-style:none}details.erow summary::-webkit-details-marker{display:none}
+details.erow summary:hover{background:var(--soft)}
+.chev{width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);justify-self:center}
+details.erow[open] .chev{transform:rotate(225deg)}
+details.erow table{background:var(--soft)}details.erow td,details.erow th{font-size:13.5px}
+@media(max-width:600px){.erh,details.erow summary{grid-template-columns:minmax(0,1fr) 90px 24px}.erh span:nth-child(2),details.erow summary>span:nth-child(2){display:none}}
+.form{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:1000px){.form{grid-template-columns:minmax(0,1fr)}}
+.swrow{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.signin{max-width:380px;margin:12vh auto;text-align:center}
+.signin input{text-align:center;font-size:24px;letter-spacing:.4em}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<aside>
+<a class="brand" href="#home"><img alt="" src="/p4p/leaf.png"><b>P4P</b></a>
+<nav id="nav"></nav>
+<div class="sidefoot">J-Brothers Landscaping<br>Pay for performance, from Homeworks, the shop clock and the crew clock.<br><a href="/admin.html">Admin</a> · <a href="/payroll.html">Payroll</a></div>
+</aside>
+<main>
+<div class="top">
+<button class="iconbtn" data-a="side" aria-label="Toggle menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 6h9M4 12h16M11 18h9M8 5 4 8.5 8 12"/></svg></button>
+<span class="pill" id="mode">Numbers only<span class="wide"> · nobody's pay changes yet</span></span>
+<span class="grow"></span>
+<div class="toplinks"><a href="/admin.html">Admin</a><a href="/payroll.html">Payroll</a></div>
+<button class="btn ghost sm" data-a="refresh">Refresh</button>
+</div>
+<div class="page" id="page"><div class="loading">Loading…</div></div>
+</main>
+</div>
+<div id="modal"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const money = (n) => (n < -0.004 ? "-" : "") + "$" + Math.abs(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money0 = (n) => "$" + Math.round(n || 0).toLocaleString("en-US");
+const hrs = (n) => (Math.round((n || 0) * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+const pc = (n) => ((n || 0) * 100).toFixed(1) + "%";
+const dur = (h) => { const m = Math.round((h || 0) * 60); return `${Math.floor(m / 60)} hr ${m % 60} min`; };
+const TZ = "America/New_York";
+const todayKey = () => new Date().toLocaleDateString("en-CA", { timeZone: TZ });
+const D = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const iso = (d) => d.toISOString().slice(0, 10);
+const addD = (s, n) => { const d = D(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+const monday = (s) => addD(s, -((D(s).getUTCDay() + 6) % 7));
+const fD = (s) => D(s).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
+const fDL = (s) => D(s).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
+const t12 = (isoStr) => new Date(isoStr).toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
+const ini = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+const ic = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const I = {
+  home: ic('<path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z"/>'),
+  users: ic('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.1 2.5 3.5 5.2"/>'),
+  folder: ic('<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/><path d="M3 11h18"/>'),
+  card: ic('<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M12 7.5V12l3 2"/>'),
+  dollar: ic('<path d="M12 3v18M16.5 7.5c-.6-1.6-2.3-2.5-4.5-2.5-2.6 0-4.5 1.3-4.5 3.3 0 4.7 9.5 2.3 9.5 7.2 0 2-2 3.5-5 3.5-2.4 0-4.3-1-5-2.8"/>'),
+  cog: ic('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.2 6.2l2.1 2.1M17.7 15.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 17.8l2.1-2.1M17.7 8.3l2.1-2.1"/>'),
+  x: ic('<path d="M6 6l12 12M18 6 6 18"/>'), left: ic('<path d="m15 6-6 6 6 6"/>'), right: ic('<path d="m9 6 6 6-6 6"/>'),
+  info: ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.2"/>'), plus: ic('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
+};
+const NAV = [["home", "Home", "home"], ["users", "Users", "users"], ["projects", "Projects", "folder"], ["time-cards", "Time Cards", "card"], ["payroll-summary", "Payroll Summary", "dollar"], ["settings", "Settings", "cog"]];
+
+let session = null;
+try { session = sessionStorage.getItem("adminSession"); } catch {}
+const ui = { date: todayKey(), ps: null, modal: null };
+const cache = {};
+
+async function api(path, body) {
+  const res = await fetch("/api/" + path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session || ""}` }, body: JSON.stringify(body || {}) });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && data.signedOut) { session = null; try { sessionStorage.removeItem("adminSession"); } catch {} signIn(); throw new Error("Please sign in again."); }
+  if (!res.ok) throw new Error(data.error || "Something went wrong.");
+  return data;
+}
+async function period(from, to, force) {
+  const k = `${from}|${to}`;
+  if (!force && cache[k]) return cache[k];
+  cache[k] = await api("admin/p4p", { from, to });
+  return cache[k];
+}
+function clearCache() { for (const k of Object.keys(cache)) delete cache[k]; }
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 3400); }
+
+function signIn(msg) {
+  $("#nav").innerHTML = "";
+  $("#page").innerHTML = `<div class="signin"><h1>P4P</h1><p class="muted">Enter the admin PIN.</p><form id="si"><input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="Admin PIN"><div class="err" id="sierr">${esc(msg || "")}</div><button class="btn" style="width:100%;margin-top:10px">Sign in</button></form></div>`;
+  $("#pin").focus();
+  $("#si").onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: $("#pin").value }) });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Wrong PIN.");
+      session = d.session; try { sessionStorage.setItem("adminSession", session); } catch {}
+      route();
+    } catch (err) { $("#sierr").textContent = err.message; }
+  };
+}
+
+// ---------- helpers ----------
+const barCls = (r) => (r < 0.6 ? "lo" : r < 0.9 ? "mid" : "hi");
+function ring(v, label) {
+  const r = 80, cir = 2 * Math.PI * r, f = Math.min(1, v || 0);
+  const col = v >= 0.75 ? "var(--g)" : v >= 0.6 ? "var(--warnbtn)" : "var(--bad)";
+  return `<svg viewBox="0 0 200 200" role="img" aria-label="${label} ${pc(v)}"><circle cx="100" cy="100" r="${r}" fill="none" stroke="var(--soft)" stroke-width="20"/><circle cx="100" cy="100" r="${r}" fill="none" stroke="${col}" stroke-width="20" stroke-linecap="round" stroke-dasharray="${(f * cir).toFixed(1)} ${cir.toFixed(1)}" transform="rotate(-90 100 100)"/><text x="100" y="106" text-anchor="middle" font-size="34" font-weight="600" fill="currentColor">${Math.round((v || 0) * 100)}%</text><text x="100" y="134" text-anchor="middle" font-size="15" fill="var(--muted)">${label}</text></svg>`;
+}
+const sw = (attrs, on) => `<span class="sw"><input type="checkbox" role="switch" ${attrs} ${on ? "checked" : ""}><i></i></span>`;
+const statusTag = (v) => v.status === "CLOSED" ? '<span class="tag ok">Complete</span>' : v.running ? '<span class="tag in">Working</span>' : '<span class="tag hw">Open</span>';
+function team(r) {
+  const ps = r.people.filter((p) => !p.inactive);
+  const s = (k) => ps.reduce((t, p) => t + (p.totals[k] || 0), 0);
+  const effH = ps.reduce((t, p) => t + p.days.reduce((a, d) => a + d.effHours, 0), 0);
+  const crew = ps.filter((p) => p.onP4P), ch = crew.reduce((t, p) => t + p.totals.hours, 0);
+  return { h: s("hours"), bh: s("bh"), rev: r.visits.filter((v) => v.payable && v.creditDate >= r.from && v.creditDate <= r.to).reduce((t, v) => t + v.rev, 0), eff: effH ? s("bh") / effH : 0, ot: s("ot"), phe: ch ? crew.reduce((t, p) => t + p.totals.p4p, 0) / ch : 0 };
+}
+
+// ---------- views ----------
+async function vHome() {
+  const today = todayKey(), ms = today.slice(0, 8) + "01";
+  const [m, w] = await Promise.all([period(ms, today), period(addD(today, -6), today)]);
+  const T = team(m), W = team(w);
+  T.ehr = T.h ? T.rev / T.h : 0;
+  const crew = m.people.filter((p) => p.onP4P && p.totals.hours > 0).sort((a, b) => b.totals.phe - a.totals.phe);
+  const sal = m.people.filter((p) => !p.onP4P && p.totals.hours > 0 && !p.inactive).sort((a, b) => b.totals.eff - a.totals.eff);
+  const lb = [...crew, ...sal];
+  const projects = m.visits.filter((v) => v.isProject && v.status !== "CLOSED");
+  const met = (t, v, sub, tip) => `<div class="met"><div class="mh">${t}${tip ? `<span title="${esc(tip)}">${I.info}</span>` : ""}</div><b>${v}</b><small>${sub}</small></div>`;
+  return `<h1>Welcome back</h1>
+  <div class="sect" style="margin-top:4px"><h2>Monthly Employee Leaderboard</h2><span class="muted">${fD(ms)} – ${fD(today)}</span></div>
+  <div class="tablebox scroll"><table><thead><tr><th>Position</th><th>Employee</th><th class="n">Yellow Slips</th><th class="n">Per Hour Earned</th><th class="n">Efficiency Score</th><th class="n">Clocked Hours</th></tr></thead><tbody>
+  ${lb.length ? lb.map((p, i) => `<tr><td>${p.onP4P ? `<span class="pos p${i + 1}">${i + 1}</span>` : '<span class="tag sal">Not on P4P</span>'}</td><td><span class="emp"><span class="av">${ini(p.name)}</span>${esc(p.name)}</span></td><td class="n">${p.totals.slips}</td><td class="n">${p.onP4P ? money(p.totals.phe) : "—"}</td><td class="n">${pc(p.totals.eff)}</td><td class="n">${hrs(p.totals.hours)}</td></tr>`).join("") : '<tr><td colspan="6" class="empty">No records to display.</td></tr>'}
+  </tbody></table></div>
+  <div class="sect"><h2>Monthly Metrics</h2><span class="muted">Month to date</span></div>
+  <div class="mets">
+  ${met("Clocked Hours", hrs(T.h), "Everyone on the shop clock")}
+  ${met("Efficiency Score", pc(T.eff), "Aim for 70%+", "Budgeted hours completed ÷ clocked hours (shop work left out)")}
+  ${met("Effective Hourly Rate", money(T.ehr), "Labor revenue ÷ clocked hours", "Labor revenue ÷ clocked hours")}
+  ${met("Per Hour Earned", money(T.phe), "P4P crew only", "P4P dollars ÷ clocked hours, for people on P4P")}
+  ${met("Total # of BH Completed", hrs(T.bh), "From completed visits")}
+  ${met("$ of Labor Revenue", money0(T.rev), "Budgeted hours × hourly price")}
+  </div>
+  <div class="sect"><h2>Projects in Process</h2><a class="link" href="#projects">See All Projects ${I.right}</a></div>
+  <div class="box">${projects.length ? projects.map((v) => `<div class="projrow"><div><b>${esc(v.title)}</b><div class="note">${hrs(v.hours)} of ${hrs(v.bh)} budgeted hours · ${money0(v.rev)} labor revenue</div></div><div class="bar"><i class="${barCls(v.used)}" style="width:${Math.min(100, v.used * 100).toFixed(1)}%"></i></div><a class="link" href="#project-${v.id}">${Math.round(v.used * 100)}% ${I.right}</a></div>`).join("") : '<p class="empty">No multi-day jobs open right now.</p>'}</div>
+  <div class="two">
+  <div><div class="sect"><h2>Efficiency Scores</h2></div><div class="box rings">
+  <div class="ring"><div class="rh">Weekly<span class="chip">${W.bh.toFixed(1)}/${W.h.toFixed(1)}</span></div>${ring(W.eff, "Efficiency")}<p class="note">Last 7 days</p></div>
+  <div class="ring"><div class="rh">Monthly<span class="chip">${T.bh.toFixed(1)}/${T.h.toFixed(1)}</span></div>${ring(T.eff, "Efficiency")}<p class="note">Month to date</p></div></div></div>
+  <div><div class="sect"><h2>Clocked In</h2></div><div class="tablebox"><table><thead><tr><th>Employee</th><th class="n">Time In</th></tr></thead><tbody>${m.clockedIn.length ? m.clockedIn.map((c) => `<tr><td><span class="emp"><span class="av">${ini(c.name)}</span>${esc(c.name)}</span></td><td class="n">${t12(c.since)}</td></tr>`).join("") : '<tr><td colspan="2" class="empty">Nobody is on the clock.</td></tr>'}</tbody></table><div style="display:flex;justify-content:space-between;color:var(--g);font-weight:600;font-size:14px;padding:12px 14px;border-top:1px solid var(--rule)"><span>OT hours this month</span><span>${hrs(T.ot)}</span></div></div></div>
+  </div>
+  ${m.pending.length ? `<div class="sect"><h2>Waiting to be completed</h2><span class="muted">Multi-day jobs pay out once they're Complete in Homeworks</span></div><div class="tablebox scroll"><table><thead><tr><th>Job</th><th class="n">Hours so far</th><th class="n">Budgeted</th><th class="n">Labor revenue</th></tr></thead><tbody>${m.pending.map((p) => `<tr class="click" data-a="go" data-h="project-${p.eventId}"><td>${esc(p.title)}</td><td class="n">${hrs(p.hours)}</td><td class="n">${hrs(p.bh)}</td><td class="n">${money(p.rev)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+  ${m.flags.length ? `<div class="sect"><h2>Needs a look</h2><span class="muted">${m.flags.length}</span></div><div class="box">${m.flags.map((f) => `<div class="flag"><b>${fD(f.date)}</b><span>${esc(f.text)}</span></div>`).join("")}</div>` : ""}`;
+}
+
+async function vUsers() {
+  const d = await api("admin/p4p-people");
+  return `<div class="ph"><h1>Users</h1></div>
+  <p class="note" style="margin:-8px 0 16px">Everyone comes from Homeworks, including base wages. Turn P4P off for anyone on salary: they still count in the crew split, so their part stays with the business, but they aren't paid P4P.</p>
+  <div class="tablebox scroll"><table><thead><tr><th>Name</th><th>Homeworks role</th><th class="n">Base Wage</th><th class="n">% of Labor Revenue</th><th>On P4P</th></tr></thead><tbody>
+  ${d.people.map((p) => `<tr><td><span class="emp"><span class="av">${ini(p.name)}</span>${esc(p.name)}</span></td><td>${p.role === "OWNER" ? "Owner" : p.role === "ADMIN" ? "Admin" : "Employee"}</td><td class="n">${p.rate ? money(p.rate) : "—"}</td><td class="n">${p.onP4P ? d.settings.pct + "%" : "—"}</td><td><label class="chk">${sw(`data-on="${p.id}" aria-label="${esc(p.name)} on P4P"`, p.onP4P)}<span>${p.onP4P ? "Yes" : "No"}</span></label></td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+
+async function vProjects(id) {
+  const today = todayKey();
+  const r = await period(addD(today, -60), today);
+  const list = r.visits.filter((v) => v.isProject);
+  if (id) {
+    const v = r.visits.find((x) => String(x.id) === String(id));
+    if (!v) return `<h1>Project</h1><p class="muted">That job isn't in the last 60 days.</p><a class="btn dark" href="#projects">Go back</a>`;
+    return `<div class="ph"><h1>${esc(v.title)}</h1><div class="acts"><a class="btn dark" href="#projects">Go back</a></div></div>
+    <div class="stats"><div class="stat"><small>Status</small>${statusTag(v)}<div class="note">${v.workDays.length} work day${v.workDays.length === 1 ? "" : "s"}${v.workDays.length ? ", last " + fD(v.creditDate) : ""}</div></div><div class="stat"><small>Budgeted hours</small><b>${hrs(v.bh)}</b></div><div class="stat"><small>Clocked so far</small><b style="color:var(--${v.used >= 0.9 ? "bad" : v.used >= 0.6 ? "warn" : "g"})">${hrs(v.hours)}</b><div class="note">${Math.round(v.used * 100)}% of budget</div></div><div class="stat"><small>Labor revenue</small><b>${money0(v.rev)}</b></div></div>
+    <div class="form"><div>
+    <div class="sect" style="margin-top:0"><h2>Lines</h2><span class="tag hw">From Homeworks</span></div>
+    <div class="tablebox scroll"><table><thead><tr><th>Line</th><th class="n">Budgeted Hours</th><th class="n">Price</th><th>Counts?</th></tr></thead><tbody>${v.lines.map((l) => `<tr><td>${esc(l.name)}</td><td class="n">${hrs(l.bh)}</td><td class="n">${money(l.price)}</td><td>${l.counts ? '<span class="tag ok">Yes</span>' : `<span class="tag sal">No</span> <small class="muted">${esc(l.why)}</small>`}</td></tr>`).join("")}</tbody></table></div>
+    <div class="sect"><h2>P4P split</h2><span class="muted">${v.payable ? "Paid " + fD(v.creditDate) : "Paid when it's Complete in Homeworks"}</span></div>
+    <div class="tablebox scroll"><table><thead><tr><th>Employee</th><th class="n">Hours on job</th><th class="n">Share</th><th class="n">Labor revenue</th><th class="n">P4P</th><th class="n">PM bonus</th></tr></thead><tbody>${v.crew.length ? v.crew.map((c) => `<tr><td>${esc(c.name)}${c.salaried ? ' <span class="tag sal">Not on P4P</span>' : ""}</td><td class="n">${hrs(c.hours)}</td><td class="n">${pc(c.share)}</td><td class="n">${money(c.rev)}</td><td class="n">${c.salaried ? "—" : money(c.p4p)}</td><td class="n">${c.pm ? money(c.pm) : "—"}</td></tr>`).join("") : '<tr><td colspan="6" class="empty">No crew clock time on this job yet.</td></tr>'}</tbody></table></div>
+    <p class="note">Each person gets their share of the hours × the labor revenue × ${r.settings.pct}%. Until the job is finished, the hours are paid at base.</p>
+    </div><div>
+    <h2 style="margin-bottom:8px">Project manager bonus</h2>
+    ${v.pmPool ? `<p class="note" style="margin-bottom:12px">Jobs of ${r.settings.pmMin}+ budgeted hours earn ${money(r.settings.pmRate)} per budgeted hour: <b>${money(v.pmPool)}</b> to split between whoever ran the job. People who aren't on P4P don't get it.</p>
+    <form id="pmform">${v.crew.map((c) => `<label class="fl"><span>${esc(c.name)} · % of bonus</span><input type="number" min="0" max="100" name="${c.userId}" value="${c.pmPct || 0}" ${c.salaried ? "disabled" : ""}></label>`).join("")}<button class="btn" data-a="savePm" data-id="${v.id}" type="button">Save split</button></form>` : `<p class="note">This job is under ${r.settings.pmMin} budgeted hours, so there's no PM bonus.</p>`}
+    </div></div>`;
+  }
+  return `<div class="ph"><h1>Projects</h1></div>
+  <p class="note" style="margin:-8px 0 16px">Any Homeworks visit worked on more than one day, from the last 60 days. Nothing is entered here: hours come from the crew clock, and the job pays out once it's Complete in Homeworks.</p>
+  <div class="tablebox scroll"><table><thead><tr><th>Project</th><th>Status</th><th class="n">Budgeted Hours</th><th class="n">Labor Revenue</th><th class="n">Clocked</th><th style="min-width:140px">Progress</th><th>Crew</th></tr></thead><tbody>
+  ${list.length ? list.map((v) => `<tr class="click" data-a="go" data-h="project-${v.id}"><td><b>${esc(v.title)}</b><div class="note">${esc(v.customer)}</div></td><td>${statusTag(v)}</td><td class="n">${hrs(v.bh)}</td><td class="n">${money0(v.rev)}</td><td class="n">${hrs(v.hours)}</td><td><div class="bar"><i class="${barCls(v.used)}" style="width:${Math.min(100, v.used * 100)}%"></i></div></td><td>${esc(v.crew.map((c) => c.name.split(" ")[0]).join(", "))}</td></tr>`).join("") : '<tr><td colspan="7" class="empty">No multi-day jobs in the last 60 days.</td></tr>'}
+  </tbody></table></div>`;
+}
+
+function card(p, d, r) {
+  const win = d.p4p > d.base;
+  const adjName = (a) => a.slip ? "Yellow slip" : a.t === "trainer" ? `Trainer bonus (${money(a.amt)}/hr)` : a.t === "pm" ? "PM bonus" : "Manual adjustment";
+  return `<article class="tc"><header class="tch"><span class="av">${ini(p.name)}</span><div class="tcn"><b>${esc(p.name)}</b><div class="tags">${d.running ? '<span class="tag in">Clocked In</span>' : '<span class="tag ok">Shop clock</span>'}${p.onP4P ? "" : '<span class="tag sal">Not on P4P</span>'}${d.late ? '<span class="tag bad">Late</span>' : ""}</div></div><div class="tcs"><b>${dur(d.clocked)}</b><small>Paid hours</small></div></header>
+  <div class="shift"><div><small>Time in</small><b>${esc(d.in || "—")}</b></div><div><small>Time out</small><b>${esc(d.out || "—")}</b></div><div><small>Lunch</small><b>${esc(d.lunch || "—")}</b></div></div>
+  <div class="sub"><div class="subh">Visits credited today <span class="muted" style="font-weight:500">${hrs(d.bh)} BH</span></div>
+  ${d.credit.length ? d.credit.map((c) => `<div class="vrow"><span>${esc(c.title)}${c.isProject ? ' <span class="tag hw">Project</span>' : ""}</span><span class="amt">${p.onP4P ? money(c.p4p + c.pm) : money(c.rev)}</span><small>${hrs(c.bh)} BH (${pc(c.share)} of the job) · ${money(c.rate)}/hr · ${money(c.rev)} labor${c.pm ? ` · PM bonus ${money(c.pm)}` : ""}</small></div>`).join("") : `<p class="note">${d.worked ? "No completed visits credited to this day." : "Didn't work this day."}</p>`}
+  ${d.projectH > 0.01 ? `<p class="note">${hrs(d.projectH)} h on multi-day jobs, paid when they're Complete.</p>` : ""}
+  ${d.shop > 0.01 ? `<p class="note">Shop work ${hrs(d.shop)} h${p.onP4P ? `, paid ${money(d.shopPay)} at base` : ""}. Left out of efficiency.</p>` : ""}</div>
+  ${d.adj.length ? `<div class="sub"><div class="subh">Adjustments</div>${d.adj.map((a) => `<div class="adj ${a.slip ? "slip" : ""}"><span>${adjName(a)} · <span class="muted">${esc(a.to)}</span>${a.note ? `<small>${esc(a.note)}</small>` : ""}</span><b>${money(a.value)}</b><button class="x" data-a="delAdj" data-u="${p.id}" data-d="${d.date}" data-id="${esc(a.id)}" aria-label="Remove">${I.x}</button></div>`).join("")}</div>` : ""}
+  ${d.noteEmp ? `<div class="sub"><div class="subh">Note to employee <button class="link" data-a="note" data-u="${p.id}" data-d="${d.date}">Edit</button></div><p style="margin:0;font-size:14px">${esc(d.noteEmp)}</p></div>` : ""}
+  <div class="addline"><button class="btn ghost sm" data-a="addAdj" data-k="manual" data-u="${p.id}" data-d="${d.date}">+ Adjustment</button><button class="btn ghost sm" data-a="addAdj" data-k="slip" data-u="${p.id}" data-d="${d.date}">+ Yellow slip</button><button class="btn ghost sm" data-a="addAdj" data-k="trainer" data-u="${p.id}" data-d="${d.date}">+ Trainer bonus</button>${d.noteEmp ? "" : `<button class="btn ghost sm" data-a="note" data-u="${p.id}" data-d="${d.date}">+ Note</button>`}<label class="chk" style="margin-left:4px"><input type="checkbox" data-late="${p.id}" data-d="${d.date}" ${d.late ? "checked" : ""}>Late</label></div>
+  <div class="today">${p.onP4P ? `<div class="${win ? "win" : ""}"><small>P4P this day</small><b>${money(d.p4p)}</b></div><div class="${win ? "" : "win"}"><small>Base pay this day</small><b>${money(d.base)}</b></div>` : `<div><small>Efficiency</small><b>${d.effHours ? pc(d.bh / d.effHours) : "—"}</b></div><div><small>Labor credited</small><b>${money(d.rev)}</b></div>`}</div>
+  </article>`;
+}
+
+async function vCards(pay) {
+  const d = ui.date, wk = monday(d), end = addD(wk, 6) > todayKey() ? todayKey() : addD(wk, 6);
+  const r = await period(wk, end < d ? d : end);
+  const rows = r.people.map((p) => [p, p.days.find((x) => x.date === d)]).filter(([, x]) => x && (x.worked || x.credit.length || x.adj.length));
+  const bar = `<div class="ph"><h1>Time Cards</h1><div class="acts tcbar"><button class="iconbtn" data-a="day" data-n="-1" aria-label="Previous day">${I.left}</button><input type="date" id="tcdate" value="${d}" max="${todayKey()}"><button class="iconbtn" data-a="day" data-n="1" aria-label="Next day">${I.right}</button></div></div>
+  <div class="tabs"><button class="${pay ? "" : "on"}" data-a="go" data-h="time-cards">Time Cards</button><button class="${pay ? "on" : ""}" data-a="go" data-h="payrolls">Payrolls</button></div>`;
+  if (!rows.length) return bar + `<p class="empty">Nobody worked on ${fDL(d)}.</p>`;
+  if (!pay) return bar + `<p class="note" style="margin:-8px 0 14px">${fDL(d)} · built from the shop clock, the crew clock and Homeworks. Add yellow slips, bonuses and notes here.</p><div class="tcgrid">${rows.map(([p, x]) => card(p, x, r)).join("")}</div>`;
+  const routes = rows.filter(([, x]) => x.credit.some((c) => !c.isProject));
+  const projIds = new Set();
+  for (const [, x] of rows) for (const c of x.credit) if (c.isProject) projIds.add(c.eventId);
+  for (const v of r.visits) if (v.isProject && v.workDays.includes(d)) projIds.add(v.id);
+  const th = (h) => `<thead><tr>${h.map(([t, n]) => `<th${n ? ' class="n"' : ""}>${t}</th>`).join("")}</tr></thead>`;
+  return bar + `<div class="sect" style="margin-top:4px"><h2>Daily Max Metrics – One Day Routes</h2></div>
+  <div class="tablebox scroll"><table>${th([["Employee"], ["Team Score", 1], ["Manual Adjustment", 1]])}<tbody>${routes.length ? routes.map(([p, x]) => `<tr><td><span class="emp"><span class="av">${ini(p.name)}</span>${esc(p.name)}</span></td><td class="n">${x.effHours ? pc(x.bh / x.effHours) : "—"}</td><td class="n">${money(x.adj.filter((a) => a.to !== "Payroll Bonus").reduce((t, a) => t + a.value, 0))}</td></tr>`).join("") : '<tr><td colspan="3" class="empty">No records to display.</td></tr>'}</tbody></table></div>
+  <p class="note">Team Score is the day's efficiency: budgeted hours ÷ clocked hours.</p>
+  <div class="sect"><h2>Daily Max Metrics – Project</h2></div>
+  <div class="tablebox scroll"><table>${th([["Project"], ["Crew Members"], ["Actual Hours", 1], ["Budgeted Hours", 1], ["Status"]])}<tbody>${projIds.size ? [...projIds].map((id) => { const v = r.visits.find((x) => x.id === id); return v ? `<tr class="click" data-a="go" data-h="project-${v.id}"><td>${esc(v.title)}</td><td>${esc(v.crew.map((c) => c.name.split(" ")[0]).join(", "))}</td><td class="n">${hrs(v.hours)}</td><td class="n">${hrs(v.bh)}</td><td>${statusTag(v)}</td></tr>` : ""; }).join("") : '<tr><td colspan="5" class="empty">No records to display.</td></tr>'}</tbody></table></div>
+  <div class="sect"><h2>Crew Member – Time Summary</h2></div>
+  <div class="tablebox scroll"><table class="nowrap">${th([["Crew Member"], ["Time In"], ["Time Out"], ["Shift Length"], ["Lunch"], ["Budgeted Hours", 1], ["Team Pay", 1], ["Working Pay", 1], ["Shop Work", 1], ["PM Bonus", 1], ["Trainer Bonus", 1], ["Manual Adjustment", 1], ["P4P Total", 1]])}<tbody>
+  ${rows.map(([p, x]) => { const sum = (f) => x.adj.filter(f).reduce((t, a) => t + a.value, 0); const team = x.credit.reduce((t, c) => t + c.p4p, 0), pm = x.credit.reduce((t, c) => t + c.pm, 0); return `<tr><td style="white-space:nowrap"><span class="emp"><span class="av">${ini(p.name)}</span>${esc(p.name)}</span>${p.onP4P ? "" : ' <span class="tag sal">Not on P4P</span>'}</td><td>${esc(x.in || "—")}</td><td>${esc(x.out || "—")}</td><td style="white-space:nowrap">${dur(x.clocked)}</td><td>${esc(x.lunch || "—")}</td><td class="n">${hrs(x.bh)}</td><td class="n">${money(team)}</td><td class="n">${money(x.base)}</td><td class="n">${money(x.shopPay)}</td><td class="n">${money(pm)}</td><td class="n">${money(sum((a) => a.t === "trainer"))}</td><td class="n">${money(sum((a) => a.t !== "trainer" && a.to !== "Payroll Bonus"))}</td><td class="n"><b>${p.onP4P ? money(x.p4p) : "—"}</b></td></tr>`; }).join("")}
+  </tbody></table></div>
+  <p class="note" style="margin-top:12px">Team Pay is the P4P share of the day's visits. Working Pay is paid hours × base wage. The paycheck uses the whole week: the higher of total P4P or total base pay.</p>`;
+}
+
+async function vSummary() {
+  const today = todayKey();
+  if (!ui.ps) { const lw = addD(monday(today), -7); ui.ps = { type: "last", a: lw, b: addD(lw, 6) }; }
+  const s = ui.ps;
+  const r = await period(s.a, s.b);
+  const rows = r.people.filter((p) => p.totals.hours > 0 || p.totals.p4p || p.totals.bonus);
+  const sum = (k) => rows.reduce((t, p) => t + (p.totals[k] || 0), 0);
+  const weeks = []; for (let w = monday(s.a); w <= s.b; w = addD(w, 7)) weeks.push(w);
+  const weekRow = (p, w) => {
+    const ds = p.days.filter((d) => d.date >= w && d.date <= addD(w, 6));
+    if (!ds.length) return "";
+    const h = ds.reduce((t, d) => t + d.clocked, 0), reg = r.settings.otWeek ? Math.min(h, r.settings.otAfter) : h, ot = h - reg;
+    const base = reg * p.rate + ot * p.rate * r.settings.otMult, p4p = ds.reduce((t, d) => t + d.p4p, 0), bonus = ds.reduce((t, d) => t + d.bonus, 0);
+    return `<tr><td>${fD(w)}</td><td class="n">${reg.toFixed(2)}</td><td class="n">${ot.toFixed(2)}</td><td class="n">${money(base)}</td><td class="n">${p.onP4P ? money(p4p) : "—"}</td><td class="n">${money((p.onP4P ? Math.max(0, p4p - base) : 0) + bonus)}</td></tr>`;
+  };
+  const sel = (v, l) => `<option value="${v}" ${s.type === v ? "selected" : ""}>${l}</option>`;
+  return `<div class="ph"><h1>Payroll Summary</h1><div class="acts" style="align-items:flex-end">
+  <label class="fl"><span>Report Type</span><select id="pstype">${sel("this", "This pay period")}${sel("last", "Last pay period")}${sel("custom", "Custom Range")}</select></label>
+  <label class="fl"><span>Start Date</span><input type="date" id="psa" value="${s.a}"></label><label class="fl"><span>End Date</span><input type="date" id="psb" value="${s.b}"></label>
+  <button class="btn" data-a="makePS" style="margin-bottom:14px">Create Report</button></div></div>
+  <p class="note" style="margin:-6px 0 16px">${fD(s.a)} – ${fD(s.b)} · Mon–Sun weeks${r.settings.otWeek ? `, overtime after ${r.settings.otAfter} h at ${r.settings.otMult}×` : ", no overtime (same as the Payroll page)"}</p>
+  <div class="stats"><div class="stat"><small>Regular Hours</small><b>${dur(sum("reg"))}</b></div><div class="stat"><small>Overtime Hours</small><b>${dur(sum("ot"))}</b></div><div class="stat"><small>Payroll Bonus <span title="Everything above base pay: performance dollars plus bonuses. This is the bonus line for payroll." style="display:inline-block;width:14px;vertical-align:-2px">${I.info}</span></small><b style="color:var(--g)">${money(sum("payrollBonus"))}</b></div><div class="stat"><small>Total P4P</small><b>${money(sum("p4p"))}</b></div></div>
+  <div style="display:flex;justify-content:flex-end;margin:-6px 0 6px"><button class="link" data-a="exportPS">Export Data</button></div>
+  <div class="tablebox"><div class="erh"><span>Employee</span><span>Total P4P</span><span>Pay</span><span></span></div>
+  ${rows.length ? rows.map((p) => `<details class="erow"><summary><span class="emp"><span class="av">${ini(p.name)}</span><span><b style="font-weight:500">${esc(p.name)}</b><small class="muted" style="display:block;font-size:12px;line-height:1.3">Base Wage: ${p.rate ? money(p.rate) : "—"}<br>${p.onP4P ? `Labor Revenue Share: ${r.settings.pct}%` : "Not on P4P"}</small></span></span><span>${p.onP4P ? money(p.totals.p4p) : "—"}</span><span><b>${money(p.totals.pay)}</b></span><span class="chev"></span></summary>
+  <div class="scroll"><table><thead><tr><th>Start Date</th><th class="n">Regular Hours</th><th class="n">Overtime Hours</th><th class="n">Base + Overtime</th><th class="n">Total P4P</th><th class="n">Payroll Bonus</th></tr></thead><tbody>${weeks.map((w) => weekRow(p, w)).join("")}</tbody>
+  <tfoot><tr><td>Total</td><td class="n">${p.totals.reg.toFixed(2)}</td><td class="n">${p.totals.ot.toFixed(2)}</td><td class="n">${money(p.totals.base)}</td><td class="n">${p.onP4P ? money(p.totals.p4p) : "—"}</td><td class="n">${money(p.totals.payrollBonus)}</td></tr></tfoot></table>
+  <p class="note" style="padding:0 14px 12px">${hrs(p.totals.bh)} budgeted hours in ${hrs(p.totals.hours)} paid hours (${pc(p.totals.eff)} efficiency)${p.totals.shop ? `, ${hrs(p.totals.shop)} h shop work` : ""}${p.totals.slips ? `, ${p.totals.slips} yellow slip${p.totals.slips > 1 ? "s" : ""}` : ""}.</p></div></details>`).join("") : '<p class="empty">No hours in this range.</p>'}</div>
+  <p class="note">Pay = the higher of total P4P or total base pay for the period, plus bonuses. While this runs as numbers only, nobody's real pay changes.</p>`;
+}
+
+async function vSettings() {
+  const today = todayKey();
+  const [sd, r] = await Promise.all([api("admin/p4p-settings"), period(addD(today, -30), today)]);
+  const s = sd.settings;
+  const items = {};
+  for (const v of r.visits) for (const l of v.lines) {
+    const it = items[l.name] ||= { name: l.name, type: l.type, bh: 0, n: 0, counts: l.counts, why: l.why };
+    it.bh += l.bh; it.n++;
+  }
+  const list = Object.values(items).sort((a, b) => Number(b.counts) - Number(a.counts) || b.bh - a.bh);
+  const mode = (n) => s.items[n] === true ? "on" : s.items[n] === false ? "off" : "auto";
+  return `<div class="ph"><h1>Settings</h1><div class="acts"><button class="btn" data-a="saveSettings">Save</button></div></div>
+  <div class="form"><div class="box">
+  <label class="fl"><span>% of labor revenue (crew share)</span><input type="number" id="s-pct" min="1" max="90" step="1" value="${s.pct}"></label>
+  <p class="note" style="margin:-6px 0 14px">Mike's rule of thumb: last year's field wages ÷ last year's labor revenue. Easy to raise later, hard to lower.</p>
+  <div class="swrow">${sw('id="s-ot"', s.otWeek)}<span>Weekly overtime</span></div>
+  <div class="g2"><label class="fl"><span>Overtime after (hours/week)</span><input type="number" id="s-ota" value="${s.otAfter}"></label><label class="fl"><span>Overtime multiplier</span><input type="number" id="s-otm" step="0.1" value="${s.otMult}"></label></div>
+  <p class="note" style="margin:-6px 0 14px">The Payroll page pays straight time, so overtime starts off here too.</p>
+  <div class="g2"><label class="fl"><span>PM bonus ($ per budgeted hour)</span><input type="number" id="s-pmr" step="0.25" value="${s.pmRate}"></label><label class="fl"><span>PM bonus on jobs of (BH or more)</span><input type="number" id="s-pmm" value="${s.pmMin}"></label></div>
+  <label class="fl"><span>A line priced over this is a flat price, not hourly</span><input type="number" id="s-max" value="${s.maxHourly}"></label>
+  </div>
+  <div><h2 style="margin-bottom:6px">Which lines count</h2><p class="note" style="margin:0 0 12px">Labor lines with budgeted hours count. Materials, dump fees and flat-price lines don't, even with budgeted hours on them. Lines from the last 30 days:</p>
+  <div class="tablebox scroll"><table><thead><tr><th>Line</th><th class="n">BH (30 days)</th><th>Counts</th></tr></thead><tbody>
+  ${list.length ? list.map((it) => `<tr><td>${esc(it.name)}<div class="note">${esc(it.type || "")}${it.why ? " · " + esc(it.why) : ""}</div></td><td class="n">${hrs(it.bh)}</td><td><select data-item="${esc(it.name)}" aria-label="${esc(it.name)}" style="min-width:130px">${[["auto", it.counts && mode(it.name) === "auto" ? "Auto (yes)" : mode(it.name) === "auto" ? "Auto (no)" : "Auto"], ["on", "Always"], ["off", "Never"]].map(([v, l]) => `<option value="${v}" ${mode(it.name) === v ? "selected" : ""}>${l}</option>`).join("")}</select></td></tr>`).join("") : '<tr><td colspan="3" class="empty">No visits in the last 30 days.</td></tr>'}
+  </tbody></table></div></div></div>`;
+}
+
+// ---------- modal ----------
+function modal(html) { $("#modal").innerHTML = html ? `<div class="ov" data-a="ovclose"><div class="dlg" role="dialog" aria-modal="true">${html}</div></div>` : ""; }
+function adjModal(kind, uid, date) {
+  const p = Object.values(cache).flatMap((r) => r.people).find((x) => x.id === uid);
+  const title = { manual: "Manual adjustment", slip: "Yellow slip", trainer: "Trainer bonus" }[kind];
+  modal(`<header><h2>${title}</h2><button class="xbtn" data-a="close" aria-label="Close">${I.x}</button></header>
+  <p class="muted" style="margin-top:0">${esc(p?.name || "")} · ${fDL(date)}</p>
+  <form id="adjf">
+  ${kind === "trainer" ? `<label class="fl"><span>Dollars per clocked hour</span><input name="amt" type="number" step="0.25" value="2" required></label>` : `<label class="fl"><span>Amount${kind === "slip" ? " (taken off)" : " (use a minus sign to take money off)"}</span><input name="amt" type="number" step="0.01" value="${kind === "slip" ? "-25" : ""}" required></label>`}
+  ${kind === "manual" ? `<label class="fl"><span>Applies to</span><select name="to"><option>P4P</option><option>Payroll Bonus</option></select></label><p class="note" style="margin:-8px 0 12px">P4P: counts toward their P4P total. Payroll Bonus: paid on top no matter what (referrals, extras).</p>` : ""}
+  <label class="fl"><span>${kind === "slip" ? "What happened" : "Note"}</span><textarea name="note" rows="3" ${kind === "slip" ? "required" : ""}></textarea></label>
+  ${kind === "slip" ? `<p class="note" style="margin-top:-6px">A yellow slip only comes out of performance dollars. Base pay is never touched.</p>` : ""}
+  <div class="err" id="adjerr"></div>
+  <footer><button type="button" class="btn ghost" data-a="close">Cancel</button><button class="btn">Save</button></footer></form>`);
+  $("#adjf").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    let amt = Number(f.get("amt"));
+    if (kind === "slip" && amt > 0) amt = -amt;
+    try {
+      await api("admin/p4p-adjust", { date, userId: uid, t: kind === "trainer" ? "trainer" : "manual", amt, to: kind === "manual" ? f.get("to") : "P4P", slip: kind === "slip", note: f.get("note") });
+      modal(""); clearCache(); await route(true); toast("Saved.");
+    } catch (err) { $("#adjerr").textContent = err.message; }
+  };
+}
+function noteModal(uid, date) {
+  const p = Object.values(cache).flatMap((r) => r.people).find((x) => x.id === uid);
+  const cur = p?.days.find((d) => d.date === date)?.noteEmp || "";
+  modal(`<header><h2>Note to employee</h2><button class="xbtn" data-a="close" aria-label="Close">${I.x}</button></header>
+  <p class="muted" style="margin-top:0">${esc(p?.name || "")} · ${fDL(date)}</p><form id="ntf"><textarea name="t" rows="4">${esc(cur)}</textarea><div class="err" id="nterr"></div>
+  <footer><button type="button" class="btn ghost" data-a="close">Cancel</button><button class="btn">Save</button></footer></form>`);
+  $("#ntf").onsubmit = async (e) => {
+    e.preventDefault();
+    try { await api("admin/p4p-note", { date, userId: uid, noteEmp: new FormData(e.target).get("t") }); modal(""); clearCache(); await route(true); toast("Note saved."); }
+    catch (err) { $("#nterr").textContent = err.message; }
+  };
+}
+
+// ---------- render ----------
+const navKey = (r) => r.startsWith("project") ? "projects" : r === "payrolls" ? "time-cards" : r;
+let seq = 0;
+async function route(keepScroll) {
+  if (!session) return signIn();
+  const r = location.hash.slice(1) || "home", k = navKey(r);
+  $("#nav").innerHTML = NAV.map(([h, l, i]) => `<a href="#${h}" class="${k === h ? "on" : ""}" ${k === h ? 'aria-current="page"' : ""} title="${l}">${I[i]}<span>${l}</span></a>`).join("");
+  $("#app").classList.remove("open");
+  const mine = ++seq, y = scrollY;
+  if (!keepScroll) $("#page").innerHTML = `<div class="loading">Loading from Homeworks…</div>`;
+  try {
+    let html;
+    if (r === "users") html = await vUsers();
+    else if (r === "projects") html = await vProjects();
+    else if (r.startsWith("project-")) html = await vProjects(r.slice(8));
+    else if (r === "time-cards" || r === "payrolls") html = await vCards(r === "payrolls");
+    else if (r === "payroll-summary") html = await vSummary();
+    else if (r === "settings") html = await vSettings();
+    else html = await vHome();
+    if (mine !== seq) return;
+    $("#page").innerHTML = html;
+    if (keepScroll) scrollTo(0, y); else scrollTo(0, 0);
+  } catch (err) {
+    if (mine !== seq || !session) return;
+    $("#page").innerHTML = `<h1>Couldn't load</h1><p class="err">${esc(err.message)}</p><button class="btn" data-a="refresh">Try again</button>`;
+  }
+}
+
+const A = {
+  go: (t) => { location.hash = t.dataset.h; },
+  side: () => { if (innerWidth <= 900) $("#app").classList.toggle("open"); else $("#app").classList.toggle("min"); },
+  refresh: () => { clearCache(); route(true); },
+  day: (t) => { const n = addD(ui.date, +t.dataset.n); if (n > todayKey()) return; ui.date = n; route(); },
+  addAdj: (t) => adjModal(t.dataset.k, +t.dataset.u, t.dataset.d),
+  note: (t) => noteModal(+t.dataset.u, t.dataset.d),
+  delAdj: async (t) => { try { await api("admin/p4p-adjust", { op: "delete", date: t.dataset.d, userId: +t.dataset.u, id: t.dataset.id }); clearCache(); await route(true); toast("Removed."); } catch (e) { toast(e.message); } },
+  close: () => modal(""),
+  ovclose: (t, e) => { if (e.target === t) modal(""); },
+  makePS: () => { const a = $("#psa").value, b = $("#psb").value; if (!a || !b || b < a) return toast("Pick a start date before the end date."); ui.ps = { type: $("#pstype").value, a, b }; route(); },
+  exportPS: async () => {
+    const r = cache[`${ui.ps.a}|${ui.ps.b}`]; if (!r) return;
+    const L = [["Employee", "On P4P", "Regular hours", "OT hours", "Base wage", "Base + OT", "Total P4P", "Payroll bonus", "Total pay"].join(",")];
+    for (const p of r.people) if (p.totals.hours > 0) L.push([`"${p.name}"`, p.onP4P ? "yes" : "no", p.totals.reg.toFixed(2), p.totals.ot.toFixed(2), p.rate, p.totals.base, p.totals.p4p, p.totals.payrollBonus, p.totals.pay].join(","));
+    try { await navigator.clipboard.writeText(L.join("\n")); toast("Copied. Paste it into a spreadsheet."); } catch { toast("Copy was blocked by the browser."); }
+  },
+  savePm: async (t) => {
+    const split = Object.fromEntries([...new FormData($("#pmform")).entries()].map(([k, v]) => [k, Number(v) || 0]));
+    try { await api("admin/p4p-pm", { eventId: +t.dataset.id, split }); clearCache(); await route(true); toast("PM bonus split saved."); } catch (e) { toast(e.message); }
+  },
+  saveSettings: async () => {
+    const items = {};
+    document.querySelectorAll("[data-item]").forEach((s) => { if (s.value === "on") items[s.dataset.item] = true; else if (s.value === "off") items[s.dataset.item] = false; });
+    try {
+      const cur = (await api("admin/p4p-settings")).settings;
+      for (const [k, v] of Object.entries(cur.items || {})) if (!document.querySelector(`[data-item="${CSS.escape(k)}"]`)) items[k] = v;
+      await api("admin/p4p-settings", { save: { pct: +$("#s-pct").value, otWeek: $("#s-ot").checked, otAfter: +$("#s-ota").value, otMult: +$("#s-otm").value, pmRate: +$("#s-pmr").value, pmMin: +$("#s-pmm").value, maxHourly: +$("#s-max").value, items } });
+      clearCache(); await route(true); toast("Settings saved.");
+    } catch (e) { toast(e.message); }
+  },
+};
+document.addEventListener("click", (e) => { const t = e.target.closest("[data-a]"); if (!t) return; const a = A[t.dataset.a]; if (a && (t.tagName !== "DIV" || t.dataset.a === "ovclose")) a(t, e); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("#modal").innerHTML) modal(""); });
+document.addEventListener("change", async (e) => {
+  const t = e.target;
+  if (t.id === "tcdate" && t.value) { ui.date = t.value > todayKey() ? todayKey() : t.value; route(); return; }
+  if (t.id === "pstype") {
+    const today = todayKey(), tw = monday(today);
+    if (t.value === "this") { ui.ps = { type: "this", a: tw, b: addD(tw, 6) > today ? today : addD(tw, 6) }; route(); }
+    else if (t.value === "last") { ui.ps = { type: "last", a: addD(tw, -7), b: addD(tw, -1) }; route(); }
+    return;
+  }
+  if (t.dataset.on) {
+    try {
+      const s = (await api("admin/p4p-settings")).settings, id = +t.dataset.on;
+      const off = new Set(s.off); t.checked ? off.delete(id) : off.add(id);
+      await api("admin/p4p-settings", { save: { off: [...off] } }); clearCache(); route(true); toast(t.checked ? "On P4P." : "Off P4P.");
+    } catch (err) { toast(err.message); t.checked = !t.checked; }
+    return;
+  }
+  if (t.dataset.late) {
+    try { await api("admin/p4p-note", { date: t.dataset.d, userId: +t.dataset.late, late: t.checked }); clearCache(); route(true); }
+    catch (err) { toast(err.message); }
+  }
+});
+addEventListener("hashchange", () => route());
+route();
+}
+</script>
+</body>
+</html>

@@ -40,6 +40,7 @@ globalThis.fetch = async (url, opts = {}) => {
   const reply = (o, status = 200) => new Response(JSON.stringify(o), { status });
   if (url.endsWith("/oauth/register")) return reply({ client_id: "cid" });
   if (url.endsWith("/oauth/token")) return reply({ access_token: jwt({ role: "OWNER", username: "o", userId: 16358 }), refresh_token: "r", expires_in: 3600 });
+  if (url.includes("/.netlify/functions/video-upload-background")) { const { default: bg } = await import("../netlify/functions/video-upload-background.mjs"); await bg(new Request(url, { method: "POST", body: opts.body })); return new Response("", { status: 202 }); }
   if (url.startsWith("https://s3.test/")) { puts.push({ url, type: opts.headers["Content-Type"], size: opts.body.length }); return new Response("", { status: 200 }); }
   if (!url.endsWith("/graphql")) return reply({ error: "unmocked " + url }, 500);
   const { query, variables: v } = JSON.parse(opts.body);
@@ -67,6 +68,7 @@ globalThis.fetch = async (url, opts = {}) => {
   if (q.includes("timeEntries(where: { userId")) return d({ timeEntries: entries.filter((e) => e.userId === v.u && e.startedAt >= v.from).map((e) => ({ ...e, totalSeconds: 0 })) });
   if (q.includes("updateEventLineItem")) { event.lineItems.find((l) => l.id === v.l).quantity = String(v.i.quantity); return d({ updateEventLineItem: { id: 500 } }); }
   if (q.includes("createUpload")) return d({ createUpload: { key: "tmp/abc.jpg", uploadUrl: "https://s3.test/upload/abc" } });
+  if (q.includes("addEventMedia")) { event.media.push({ id: 400 + nextId++, thumb: null, contentType: "video/quicktime", url: "https://img.test/" + v.k }); return d({ addEventMedia: { id: 500 } }); }
   if (q.includes("addBeforeAndAfter")) { const ba = { id: 9, beforeMedia: [], afterMedia: [] }; event.beforeAndAfters.push(ba); return d({ addBeforeAndAfter: { id: 9 } }); }
   if (q.includes("addAfterMedia") || q.includes("addBeforeMedia")) {
     const ba = event.beforeAndAfters.find((b) => b.id === v.b);
@@ -244,6 +246,44 @@ t("non-photo refused", r.status === 400, r.data);
 const mid = event.beforeAndAfters[0].afterMedia[0].id;
 r = await call("crew/photo-remove", { body: { eventId: 500, kind: "after", mediaId: mid, ba: 9 }, headers: juan });
 t("photo removed", r.status === 200 && event.beforeAndAfters[0].afterMedia.length === 0, r.data);
+
+// ---- videos: sent in pieces, put together in the background, attached to the visit ----
+const video = Buffer.alloc(crewLib.VIDEO_CHUNK_BYTES * 2 + 1234, 7);
+r = await call("crew/video-start", { body: { eventId: 500, propertyId: 77, kind: "event", contentType: "video/quicktime", size: video.length }, headers: juan });
+t("video upload started in 3 pieces", r.status === 200 && r.data.parts === 3 && r.data.id, r.data);
+const vid = r.data.id, CH = r.data.chunk;
+r = await call("crew/video-finish", { body: { id: vid }, headers: juan });
+t("video can't finish with pieces missing", r.status === 400 && /missing 3 pieces/.test(r.data.error), r.data);
+for (let n = 0; n < 3; n++) r = await call("crew/video-chunk", { body: { id: vid, n, data: video.subarray(n * CH, (n + 1) * CH).toString("base64") }, headers: juan });
+t("all video pieces stored", r.status === 200 && r.data.got === 3, r.data);
+r = await call("crew/video-chunk", { body: { id: vid, n: 9, data: "AAAA" }, headers: juan });
+t("piece out of range refused", r.status === 400, r.data);
+const putsBefore = puts.length;
+r = await call("crew/video-finish", { body: { id: vid }, headers: juan });
+t("video put together, uploaded whole and attached", r.status === 200 && puts.length === putsBefore + 1 && puts.at(-1).size === video.length && puts.at(-1).type === "video/quicktime" && event.media.some((m) => m.contentType === "video/quicktime"), { r: r.data, puts: puts.slice(-1), media: event.media });
+t("video pieces cleaned up", ![...mem.keys()].some((k) => k.startsWith("crew-video-")), [...mem.keys()].filter((k) => k.startsWith("crew-video-")));
+r = await call("crew/video-start", { body: { eventId: 500, kind: "event", contentType: "video/mp4", size: 900 * 1024 * 1024 }, headers: juan });
+t("too-big video refused", r.status === 400 && /too big/.test(r.data.error), r.data);
+r = await call("crew/video-start", { body: { eventId: 500, kind: "event", contentType: "image/jpeg", size: 10 }, headers: juan });
+t("non-video refused on video upload", r.status === 400, r.data);
+r = await call("crew/visit", { body: { eventId: 500 }, headers: juan });
+t("visit shows the video as a video", r.data.visit?.media.event.some((m) => m.video && m.url), r.data.visit?.media);
+
+// ---- shop work: marked on the crew clock, ends when a job starts or at clock-out ----
+r = await call("crew/shop-start", { body: { userIds: [22210, 32102] }, headers: juan });
+t("shop work started for two", r.status === 200 && r.data.started.length === 2, r.data);
+r = await call("crew/shop", { body: {}, headers: juan });
+t("shop work shows as running", r.data.running[22210] && r.data.running[32102], r.data);
+await crewLib.shopStop({ userIds: [], end: new Date().toISOString() });
+const shopRun = await crewLib.shopRunning(); shopRun[22210].start -= 30 * MIN; shopRun[32102].start -= 20 * MIN; mem.set("crew-shop-running", JSON.stringify(shopRun));
+r = await call("crew/shop-stop", { body: { userIds: [22210] }, headers: juan });
+let shopList = await crewLib.getShopWork();
+t("stopping shop work saves the stretch", r.data.stopped[0] === 22210 && shopList.length === 1 && near((shopList[0].end - shopList[0].start) / HOUR, 0.5, 0.02), shopList);
+globalStart(32102, Date.now() - HOUR);
+r = await call("crew/start", { body: { eventId: 500, userIds: [32102] }, headers: juan });
+shopList = await crewLib.getShopWork();
+t("starting a job ends shop work", !(await crewLib.shopRunning())[32102] && shopList.some((x) => x.userId === 32102), shopList);
+await call("crew/stop", { body: { eventId: 500, userIds: [32102] }, headers: juan });
 
 // ---- complete stops anyone still on the job ----
 globalStart(22206, Date.now() - HOUR);

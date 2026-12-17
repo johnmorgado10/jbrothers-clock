@@ -106,7 +106,7 @@
   .when span { font-weight: 700; color: var(--jb-brown); font-size: 15px; flex: none; }
   .when input { flex: 1; width: 100%; min-width: 0; font-family: var(--font-body); font-size: 26px; font-weight: 700; color: var(--jb-ink); border: 0; background: transparent; text-align: right; padding: 10px 6px; min-height: 56px; -webkit-user-select: auto; user-select: auto; }
   .when .now { border: var(--border-w) solid var(--jb-brown-300); background: #fff; border-radius: 999px; padding: 10px 14px; font-family: var(--font-body); font-weight: 700; font-size: 14px; color: var(--jb-brown); }
-  .admin-link { position: fixed; left: 22px; bottom: 12px; font-size: 11px; color: var(--jb-gray-400); text-decoration: none; }
+  .admin-link { display: block; width: max-content; margin: 14px auto 0; padding: 10px 18px; font-size: 12px; color: var(--jb-gray-600); text-decoration: none; }
   /* Phones and short screens: smaller clock and keys, and allow scrolling so nothing gets cut off. */
   @media (max-width: 520px), (max-height: 760px) {
     html, body { height: auto; min-height: 100%; overflow: auto; }
@@ -122,7 +122,6 @@
     .pad button { height: 62px; font-size: 26px; }
     .title { font-size: 40px; }
     .big { padding: 18px 10px; font-size: 20px; }
-    .admin-link { position: static; display: block; text-align: center; padding: 0 0 18px; }
   }
 </style>
 </head>
@@ -153,6 +152,7 @@
       </div>
       <div class="msg" id="pin-msg"></div>
     </div>
+    <a class="admin-link label" href="/admin.html">Admin</a>
   </section>
 
   <!-- Choose action -->
@@ -237,7 +237,6 @@
   </div>
 </div>
 
-<a class="admin-link label" href="/admin.html">Admin</a>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -404,7 +403,10 @@ function drawEarly() {
   $("early-go-sub").textContent = v ? `From ${fmtTime(pickedMs(v))} · Desde ${fmtTime(pickedMs(v))}` : "Fichar entrada";
   $("early-msg").textContent = "";
 }
+// iOS sends "change" on every turn of the time wheel; only update text, and keep the screen from timing out.
 $("early-when").addEventListener("change", () => { earlyKeepAlive(); drawEarly(); });
+$("early-when").addEventListener("focus", () => { clearTimeout(idleTimer); idleTimer = setTimeout(reset, 180000); });
+$("early-when").addEventListener("blur", () => { earlyKeepAlive(); drawEarly(); });
 $("early-now").onclick = () => { $("early-when").value = hhmm(new Date()); drawEarly(); };
 $("early-cancel").onclick = () => show("s-action");
 $("early-go").onclick = async () => {

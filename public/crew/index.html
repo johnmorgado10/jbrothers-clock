@@ -121,6 +121,8 @@
   .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
   .th { position: relative; width: 76px; height: 76px; }
   .th img { display: block; }
+  .th .vid { width: 76px; height: 76px; border-radius: var(--r-md); background: #2e1f00 center/cover no-repeat; color: #fff; display: grid; place-items: center; text-decoration: none; }
+  .th .vid svg { width: 26px; height: 26px; fill: #fff; stroke: none; filter: drop-shadow(0 1px 3px rgba(0,0,0,.5)); }
   .th .x { position: absolute; top: -7px; right: -7px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; background: #3a3a3a; color: #fff; font-size: 15px; line-height: 1; display: grid; place-items: center; padding: 0; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
   .th .up { position: absolute; inset: 0; border-radius: var(--r-md); background: rgba(255,255,255,.7); display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--green-800); }
   .th .ok { position: absolute; left: 5px; bottom: 5px; width: 18px; height: 18px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; }
@@ -380,9 +382,12 @@ async function flush() {
   let sent = 0;
   const touched = new Set();
   try {
-    for (const item of await qAll()) {
+    // Videos go last so a big upload never holds up job times.
+    const all = await qAll();
+    for (const item of [...all.filter((x) => x.type !== "video"), ...all.filter((x) => x.type === "video")]) {
       try {
-        await api("crew/" + item.type, item.body, { timeout: item.type === "photo" ? 90000 : 25000 });
+        if (item.type === "video") await sendVideo(item);
+        else await api("crew/" + item.type, item.body, { timeout: item.type === "photo" ? 90000 : 25000 });
         await qDel(item.qid); sent++; touched.add(item.eventId);
       } catch (e) {
         if (e.network || e.signedOut) { if (e.network) setOffline(true); break; }
@@ -418,6 +423,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) { fl
 // ---------- local copies of visits ----------
 const visits = {}; // id -> visit (from server, with queued changes applied)
 let crewList = store.get("crewList", []);
+let shopRun = store.get("crewShop", {}); // userId -> { start } while on shop work
 const saveVisit = (v) => store.set("crewVisit:" + v.id, v);
 const cachedVisit = (id) => visits[id] || store.get("crewVisit:" + id);
 const nameOf = (id) => crewList.find((c) => c.id === +id)?.name || (id == me?.id ? me.name : "Crew member");
@@ -458,6 +464,7 @@ function applyLocal(v, item) {
     case "reopen": v.status = "OPEN"; break;
     case "upsell": v.sentUpsell = b.name; break;
     case "photo": v.media[b.kind].push({ local: item.qid, src: "data:" + b.contentType + ";base64," + b.data }); break;
+    case "video": v.media[b.kind].push({ local: item.qid, video: true, src: "" }); break;
     case "photo-remove": v.media[b.kind] = v.media[b.kind].filter((m) => m.id !== b.mediaId); break;
   }
 }
@@ -491,7 +498,10 @@ async function loadSchedule(date, { quiet } = {}) {
   try {
     const d = await api("crew/schedule", { date });
     sched[date] = d.visits; store.set("crewSched:" + date, d.visits);
-    if (date === ymd(new Date())) api("crew/crew", {}).then((c) => { crewList = c.crew; store.set("crewList", crewList); if (view.name === "schedule") render(); }).catch(() => {});
+    if (date === ymd(new Date())) {
+      api("crew/crew", {}).then((c) => { crewList = c.crew; store.set("crewList", crewList); if (view.name === "schedule") render(); }).catch(() => {});
+      api("crew/shop", {}).then((r) => { shopRun = r.running || {}; store.set("crewShop", shopRun); if (view.name === "schedule") render(); }).catch(() => {});
+    }
   } catch (e) {
     if (e.network) setOffline(true); else if (!quiet) toast(e.message);
   }
@@ -560,16 +570,45 @@ function renderSchedule() {
           <div><div class="t">${esc(s.title)}</div><div class="c">${esc(s.customer)}</div><div class="a">${esc(s.address)}</div><div class="chips">${chips}${s.bh ? `<span class="chip">${hm(hrs)} / BH ${s.bh}h</span>` : ""}</div></div>
         </button>`;
       }).join("")}
-    ${diff !== 0 || !crewList.length ? "" : `<div class="card"><div class="label" style="margin-bottom:8px">Crew today</div>
+    ${diff !== 0 || !crewList.length ? "" : `<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div class="label">Crew today</div><button class="linkbtn" type="button" id="shopbtn" style="font-weight:700;color:var(--green-700)">Shop work</button></div>
       ${crewList.map((c) => {
         const job = jobOf(c.id);
         const st = job ? `<small>On ${esc(job.title)} since ${t12(job.start)}</small>` :
+          shopRun[c.id] ? `<small style="color:var(--brown);font-weight:600">Shop work since ${t12(shopRun[c.id].start)}</small>` :
           c.clockedIn ? `<small>Clocked in${c.since ? " " + t12(Date.parse(c.since)) : ""} · shop / drive time</small>` : `<small style="color:var(--warn);font-weight:600">Not clocked in</small>`;
         return `<div class="crew-row"><div class="avatar ${c.clockedIn || job ? "" : "off"}">${esc(initials(c.name))}</div><div class="n"><b>${esc(c.name)}</b>${st}</div></div>`;
       }).join("")}</div>`}`;
   $("dprev").onclick = () => { day = addDays(day, -1); render(); loadSchedule(day); };
   $("dnext").onclick = () => { day = addDays(day, 1); render(); loadSchedule(day); };
   $("main").querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => openVisit(+b.dataset.v)));
+  if ($("shopbtn")) $("shopbtn").onclick = shopSheet;
+}
+
+// Shop work: time at the shop that isn't a visit. Paid at base wage, kept out of efficiency.
+function shopSheet() {
+  const people = crewList.filter((c) => c.clockedIn && !jobOf(c.id));
+  const sel = new Set(people.filter((c) => shopRun[c.id]).map((c) => c.id));
+  const draw = () => {
+    const on = [...sel].filter((id) => shopRun[id]), off = [...sel].filter((id) => !shopRun[id]);
+    openSheet(`<h2>Shop work</h2><p>Sharpening blades, fixing equipment: time at the shop that isn't a visit. It's paid at base wage and doesn't count against anyone's efficiency. Get to the job site as soon as you can.</p>
+      ${people.length ? people.map((c) => `<button class="pick ${sel.has(c.id) ? "on" : ""}" type="button" data-p="${c.id}"><span class="box">${I.check}</span><span class="avatar">${esc(initials(c.name))}</span><span class="n"><b>${esc(c.name)}</b><small>${shopRun[c.id] ? `On shop work since ${t12(shopRun[c.id].start)}` : "Shop / drive time"}</small></span></button>`).join("") : `<p><b>Nobody is clocked in and off a job right now.</b></p>`}
+      <div class="serr" id="serr"></div>
+      <div class="row2"><button class="btn btn-primary" type="button" id="sgo" ${off.length ? "" : "disabled"}>${I.play} Start ${off.length || ""}</button><button class="btn btn-brown" type="button" id="sstop" ${on.length ? "" : "disabled"}>${I.stop} Stop ${on.length || ""}</button></div>
+      <button class="btn btn-ghost" style="width:100%;margin-top:8px" type="button" id="cx">Close</button>`);
+    $("sheet").querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { const id = +b.dataset.p; sel.has(id) ? sel.delete(id) : sel.add(id); draw(); }));
+    $("cx").onclick = closeSheet;
+    const send = async (path, who, done) => {
+      if (offline) { $("serr").textContent = "Shop work needs signal. Try again when you have it."; return; }
+      try {
+        await api(path, { userIds: who, at: new Date().toISOString(), end: new Date().toISOString() });
+        const r = await api("crew/shop", {}); shopRun = r.running || {}; store.set("crewShop", shopRun);
+        closeSheet(); render(); toast(done);
+      } catch (e) { $("serr").textContent = e.network ? "No signal. Try again in a moment." : e.message; }
+    };
+    $("sgo").onclick = () => off.length && send("crew/shop-start", off, `Shop work started for ${off.map(firstOf).join(", ")}`);
+    $("sstop").onclick = () => on.length && send("crew/shop-stop", on, `Shop work stopped for ${on.map(firstOf).join(", ")}`);
+  };
+  draw();
 }
 
 // Where someone is working right now, using this phone's copies of visits first.
@@ -588,8 +627,16 @@ function openVisit(id) {
   loadVisit(id, { quiet: !!c });
 }
 
+const PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>';
 function thumbs(arr, kind, alt) {
-  return arr.map((it) => `<div class="th"><img src="${esc(it.src)}" alt="${alt}" loading="lazy">${it.local ? `<div class="up">${offline ? "Waiting for signal" : "Saving…"}</div>` : `<span class="ok">${I.check}</span><button class="x" type="button" data-rm="${kind}:${it.id}" aria-label="Remove photo">✕</button>`}</div>`).join("");
+  return arr.map((it) => {
+    const pic = it.video
+      ? (it.url ? `<a class="vid" href="${esc(it.url)}" target="_blank" rel="noopener" style="${it.src ? `background-image:url('${esc(it.src)}')` : ""}" aria-label="Play video">${PLAY}</a>` : `<span class="vid" style="${it.src ? `background-image:url('${esc(it.src)}')` : ""}">${PLAY}</span>`)
+      : `<img src="${esc(it.src)}" alt="${alt}" loading="lazy">`;
+    const what = it.video ? "video" : "photo";
+    const wait = it.local ? `<div class="up" ${it.video ? `data-vq="${it.local}"` : ""}>${offline ? "Waiting for signal" : it.video ? (vidPct[it.local] != null ? `Sending ${vidPct[it.local]}%` : "Sending video…") : "Saving…"}</div>` : "";
+    return `<div class="th">${pic}${it.local ? wait : `<span class="ok">${I.check}</span><button class="x" type="button" data-rm="${kind}:${it.id}" aria-label="Remove ${what}">✕</button>`}</div>`;
+  }).join("");
 }
 
 function renderVisit() {
@@ -625,15 +672,15 @@ function renderVisit() {
       ${v.notes.length ? v.notes.map((n) => `<div class="note" style="white-space:pre-line">${esc(n.text)}<small>${esc(n.by)}${n.at ? " · " + esc(new Date(n.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) : ""}</small></div>`).join("") : `<div class="empty">${I.info} No dispatch notes</div>`}</div>
     <div class="card"><h3>Before and after</h3>
       <div class="ba">
-        <div><span class="label">Before</span><div class="thumbs">${thumbs(v.media.before, "before", "Before photo")}<label class="addmedia">${I.img}Add<input type="file" accept="image/*" class="hidden" multiple data-up="before"></label></div></div>
-        <div><span class="label">After</span><div class="thumbs">${thumbs(v.media.after, "after", "After photo")}<label class="addmedia">${I.img}Add<input type="file" accept="image/*" class="hidden" multiple data-up="after"></label></div></div>
+        <div><span class="label">Before</span><div class="thumbs">${thumbs(v.media.before, "before", "Before photo")}<label class="addmedia">${I.img}Add<input type="file" accept="image/*,video/*" class="hidden" multiple data-up="before"></label></div></div>
+        <div><span class="label">After</span><div class="thumbs">${thumbs(v.media.after, "after", "After photo")}<label class="addmedia">${I.img}Add<input type="file" accept="image/*,video/*" class="hidden" multiple data-up="after"></label></div></div>
       </div></div>
-    <div class="card"><h3>Visit media</h3><div class="thumbs">${thumbs(v.media.event, "event", "Visit photo")}<label class="addmedia">${I.img}Add media<input type="file" accept="image/*" class="hidden" multiple data-up="event"></label></div></div>`;
+    <div class="card"><h3>Visit media</h3><div class="thumbs">${thumbs(v.media.event, "event", "Visit photo")}<label class="addmedia">${I.img}Add media<input type="file" accept="image/*,video/*" class="hidden" multiple data-up="event"></label></div></div>`;
 
   const propTab = `
     <div class="card"><h3>Property notes <button class="link" id="editprop" type="button">Edit</button></h3>
       ${v.propNotes ? `<div class="note" style="white-space:pre-line">${esc(v.propNotes)}</div>` : `<div class="empty">${I.info} No property notes</div>`}</div>
-    <div class="card"><h3>Property media</h3><div class="thumbs">${thumbs(v.media.prop, "prop", "Property photo")}<label class="addmedia">${I.img}Add media<input type="file" accept="image/*" class="hidden" multiple data-up="prop"></label></div></div>
+    <div class="card"><h3>Property media</h3><div class="thumbs">${thumbs(v.media.prop, "prop", "Property photo")}<label class="addmedia">${I.img}Add media<input type="file" accept="image/*,video/*" class="hidden" multiple data-up="prop"></label></div></div>
     <div class="card"><h3>Customer info</h3>
       <div class="crew-row">${I.user}<div class="n">${esc(v.customer)}</div></div>
       ${v.phone ? `<div class="crew-row">${I.phone}<div class="n">${esc(v.phone)}</div></div>` : ""}
@@ -706,10 +753,13 @@ const hhmm = (ms) => { const d = new Date(ms); return String(d.getHours()).padSt
 // A picked "HH:MM" on the same day as ref (today by default).
 const atTime = (t, ref = now()) => { const d = new Date(ref); const [h, mi] = t.split(":").map(Number); d.setHours(h, mi, 0, 0); return d.getTime(); };
 const whenBox = (label, value) => `<div class="when"><span>${label}</span><input type="time" id="when" value="${value}" aria-label="${label}"><button class="now" type="button" id="whennow">Now</button></div>`;
-function wireWhen(get, set) {
+// iOS fires "change" on every turn of the time wheel. Redrawing the sheet then would
+// throw away the open wheel before you can tap its check mark, so a picked time only
+// updates the saved value (and any text that depends on it); "Now" can redraw.
+function wireWhen(get, set, redraw) {
   const inp = $("when");
   inp.onchange = () => { if (inp.value) set(inp.value); };
-  $("whennow").onclick = () => set(hhmm(now()));
+  $("whennow").onclick = () => { set(hhmm(now())); (redraw || (() => { inp.value = get(); }))(); };
 }
 
 function pickSheet(v, adding) {
@@ -736,7 +786,7 @@ function pickSheet(v, adding) {
       <div class="serr" id="serr"></div>
       <div class="row2"><button class="btn btn-ghost" type="button" id="cx">Cancel</button><button class="btn btn-primary" type="button" id="go">${I.play} Start ${sel.size || ""}</button></div>`);
     $("sheet").querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { const id = +b.dataset.p; sel.has(id) ? sel.delete(id) : sel.add(id); draw(); }));
-    wireWhen(() => when, (t) => { when = t; picked = t !== hhmm(now()); draw(); });
+    wireWhen(() => when, (t) => { when = t; picked = t !== hhmm(now()); }, draw);
     $("cx").onclick = closeSheet;
     $("go").onclick = () => {
       if (!sel.size) { $("serr").textContent = "Pick at least one person."; return; }
@@ -763,11 +813,15 @@ function stopSheet(v, preselect) {
     const end = endMs();
     openSheet(`<h2>Stop work</h2><p>Who's done, and when did they stop?</p>
       ${whenBox("Stopped at", when)}<div class="whenhint">Pick an earlier time if they left before now.</div>
-      ${ids.map((id) => `<button class="pick ${sel.has(id) ? "on" : ""}" type="button" data-p="${id}"><span class="box">${I.check}</span><span class="avatar">${esc(initials(nameOf(id)))}</span><span class="n"><b>${esc(nameOf(id))}</b><small>Started ${t12(m[id])} · ${hms(Math.max(0, end - m[id]))}</small></span></button>`).join("")}
+      ${ids.map((id) => `<button class="pick ${sel.has(id) ? "on" : ""}" type="button" data-p="${id}"><span class="box">${I.check}</span><span class="avatar">${esc(initials(nameOf(id)))}</span><span class="n"><b>${esc(nameOf(id))}</b><small data-el="${id}">Started ${t12(m[id])} · ${hms(Math.max(0, end - m[id]))}</small></span></button>`).join("")}
       <div class="serr" id="serr"></div>
       <div class="row2"><button class="btn btn-ghost" type="button" id="cx">Cancel</button><button class="btn btn-brown" type="button" id="go">${I.stop} Stop ${sel.size === ids.length ? "everyone" : sel.size}</button></div>`);
     $("sheet").querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { const id = +b.dataset.p; sel.has(id) ? sel.delete(id) : sel.add(id); draw(); }));
-    wireWhen(() => when, (t) => { when = t; picked = t !== hhmm(now()); draw(); });
+    wireWhen(() => when, (t) => {
+      when = t; picked = t !== hhmm(now());
+      const e = endMs();
+      $("sheet").querySelectorAll("[data-el]").forEach((el) => { const id = +el.dataset.el; el.textContent = `Started ${t12(m[id])} · ${hms(Math.max(0, e - m[id]))}`; });
+    }, draw);
     $("cx").onclick = closeSheet;
     $("go").onclick = () => {
       if (!sel.size) { $("serr").textContent = "Pick at least one person."; return; }
@@ -860,12 +914,17 @@ function editSheet(v, u) {
         const ms = at(r.e) - at(r.s);
         return `<div class="ent"><div class="r">Start<input type="time" data-i="${i}" data-k="s" value="${r.s}"></div>
           <div class="r">End<input type="time" data-i="${i}" data-k="e" value="${r.e}"></div>
-          <div class="f"><span>Total ${ms > 0 ? hms(ms) : "—"}</span><button class="mini" type="button" data-del="${i}" aria-label="Delete entry">🗑 Delete</button></div></div>`;
+          <div class="f"><span data-tot="${i}">Total ${ms > 0 ? hms(ms) : "—"}</span><button class="mini" type="button" data-del="${i}" aria-label="Delete entry">🗑 Delete</button></div></div>`;
       }).join("")}
       <button class="addent" type="button" id="addent">${I.plus} Add entry</button>
       <div class="err" id="eerr"></div>
       <div class="row2"><button class="btn btn-ghost" type="button" id="cx">Cancel</button><button class="btn btn-primary" type="button" id="sv">${I.check} Save</button></div>`);
-    $("sheet").querySelectorAll("input[type=time]").forEach((inp) => (inp.onchange = () => { rows[+inp.dataset.i][inp.dataset.k] = inp.value; draw(); }));
+    // Update the total in place; redrawing would close the iPhone time wheel mid-pick.
+    $("sheet").querySelectorAll("input[type=time]").forEach((inp) => (inp.onchange = () => {
+      const i = +inp.dataset.i; rows[i][inp.dataset.k] = inp.value;
+      const ms = at(rows[i].e) - at(rows[i].s), t = $("sheet").querySelector(`[data-tot="${i}"]`);
+      if (t) t.textContent = `Total ${ms > 0 ? hms(ms) : "—"}`;
+    }));
     $("sheet").querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { rows.splice(+b.dataset.del, 1); draw(); }));
     $("addent").onclick = () => { const last = rows[rows.length - 1]; rows.push(last ? { s: last.e, e: last.e } : { s: "08:00", e: "09:00" }); draw(); };
     $("cx").onclick = closeSheet;
@@ -900,7 +959,7 @@ function fixSheet(v, cid) {
       <div class="serr" id="serr"></div>
       <div class="row2"><button class="btn btn-ghost" type="button" id="cx">Cancel</button><button class="btn btn-primary" type="button" id="sv">Save for ${sel.size}</button></div>`);
     $("sheet").querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { const id = +b.dataset.p; sel.has(id) ? sel.delete(id) : sel.add(id); draw(); }));
-    wireWhen(() => when, (t) => { when = t; draw(); });
+    wireWhen(() => when, (t) => { when = t; }, draw);
     $("cx").onclick = closeSheet;
     $("sv").onclick = () => {
       if (!sel.size) { $("serr").textContent = "Pick at least one person."; return; }
@@ -1033,7 +1092,36 @@ function shrink(file) {
   });
 }
 
+// Videos: sent in ~3 MB pieces, so a weak signal only has to resend the piece it lost.
+const vidPct = {};
+const toB64 = (blob) => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => bad(new Error("Couldn't read that video.")); r.readAsDataURL(blob); });
+function showPct(qid) { const el = document.querySelector(`[data-vq="${qid}"]`); if (el) el.textContent = `Sending ${vidPct[qid]}%`; }
+async function sendVideo(item) {
+  const b = item.body, file = b.file;
+  if (!file) throw new Error("The video is no longer on this phone.");
+  if (!item.vid) {
+    const r = await api("crew/video-start", { eventId: b.eventId, kind: b.kind, propertyId: b.propertyId, contentType: b.contentType, size: file.size }, { timeout: 30000 });
+    item.vid = r.id; item.chunk = r.chunk; item.parts = r.parts; item.sent = 0; await qPut(item);
+  }
+  while (item.sent < item.parts) {
+    const data = await toB64(file.slice(item.sent * item.chunk, (item.sent + 1) * item.chunk));
+    await api("crew/video-chunk", { id: item.vid, n: item.sent, data }, { timeout: 120000 });
+    item.sent++; await qPut(item);
+    vidPct[item.qid] = Math.round((item.sent / item.parts) * 100); showPct(item.qid);
+  }
+  await api("crew/video-finish", { id: item.vid }, { timeout: 30000 });
+  delete vidPct[item.qid];
+  toast("Video sent. It shows up in Homeworks in a few minutes.");
+}
+
 async function addPhotos(v, kind, files) {
+  const vids = files.filter((f) => /^video\//.test(f.type) || /\.(mov|mp4|m4v)$/i.test(f.name));
+  for (const f of vids) {
+    if (f.size > 250 * 1024 * 1024) { toast("That video is too big. Record a shorter one, about 2 minutes or less."); continue; }
+    await act("video", v.id, { kind, propertyId: v.propertyId, contentType: f.type || "video/quicktime", file: f }, offline ? "Video saved on this phone" : "Sending video…");
+  }
+  files = files.filter((f) => !vids.includes(f));
+  if (!files.length) return;
   for (const f of files) {
     try {
       const data = await shrink(f);
@@ -1047,10 +1135,10 @@ function removePhoto(v, kind, id) {
   const it = v.media[kind].find((m) => String(m.id) === id);
   if (!it) return;
   const where = { before: "the Before photos", after: "the After photos", event: "this visit", prop: "this property" }[kind];
-  openSheet(`<h2>Remove photo?</h2><img class="rmprev" src="${esc(it.src)}" alt=""><p>It's also removed from ${where} in Homeworks.</p>
+  openSheet(`<h2>Remove ${it.video ? "video" : "photo"}?</h2>${it.src ? `<img class="rmprev" src="${esc(it.src)}" alt="">` : ""}<p>It's also removed from ${where} in Homeworks.</p>
     <div class="row2"><button class="btn btn-ghost" type="button" id="cx">Cancel</button><button class="btn btn-brown" type="button" id="go">Remove</button></div>`);
   $("cx").onclick = closeSheet;
-  $("go").onclick = () => { closeSheet(); act("photo-remove", v.id, { kind, mediaId: it.id, ba: it.ba, propertyId: v.propertyId }, "Photo removed"); };
+  $("go").onclick = () => { closeSheet(); act("photo-remove", v.id, { kind, mediaId: it.id, ba: it.ba, propertyId: v.propertyId }, it.video ? "Video removed" : "Photo removed"); };
 }
 
 // ---------- sign in ----------

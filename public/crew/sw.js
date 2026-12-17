@@ -1,6 +1,6 @@
 // Keeps the Crew Clock page on the phone so it opens with no signal.
 // The page itself always tries the network first, so updates show up right away.
-const CACHE = "crew-v1";
+const CACHE = "crew-v2";
 const SHELL = ["/crew/", "/crew/manifest.webmanifest", "/crew/img/icon-192.png", "/crew/img/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {

@@ -89,6 +89,7 @@
   </div>
   <nav style="display:flex;gap:18px">
     <a href="/payroll.html" id="nav-payroll" class="hidden">Payroll</a>
+    <a href="/p4p/" id="nav-p4p" class="hidden">P4P</a>
     <a href="/">Open clock <svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
   </nav>
 </header>
@@ -240,6 +241,7 @@ async function load() {
   $("c-setpin").classList.toggle("hidden", !session || status.hasAdminPin);
   $("signed-in").classList.toggle("hidden", !session || !status.hasAdminPin);
   $("nav-payroll").classList.toggle("hidden", !session || !status.hasAdminPin);
+  $("nav-p4p").classList.toggle("hidden", !session || !status.hasAdminPin);
   if (session && status.hasAdminPin) await loadAdmin();
 }
 

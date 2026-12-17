@@ -10,8 +10,9 @@
 // - Each finished job entry is also remembered here ("crew-ev-<eventId>") at its full
 //   length. Update labor qty uses that, so a lunch cut made later by the shop clock
 //   never lowers what the customer is billed.
-import { getJSON, setJSON } from "./store.mjs";
+import { getJSON, setJSON, del } from "./store.mjs";
 import { gql } from "./homeworks.mjs";
+import { randomToken } from "./security.mjs";
 
 const GLOBAL_CATEGORY = 11154;
 // A problem with what was sent (not a server hiccup): the phone shows it instead of retrying.
@@ -68,6 +69,10 @@ async function eventBasics(eventId) {
 export async function startWork({ eventId, userIds, at, by }) {
   const ev = await eventBasics(eventId);
   const start = cleanTime(at);
+  // Anyone on shop work goes off it when they start a job.
+  const onShop = await getShopRunning();
+  const leaving = userIds.filter((u) => onShop[u]);
+  if (leaving.length) await shopStop({ userIds: leaving, end: new Date(start).toISOString(), by });
   const running = await getRunning();
   const moved = [], carry = {};
   for (const uid of userIds) {
@@ -232,7 +237,7 @@ export async function eventTracked(eventId, timeEntries) {
 
 // ---------- reading visits ----------
 
-const MEDIA = `id thumb(width: 600, height: 600)`;
+const MEDIA = `id thumb(width: 600, height: 600) contentType url`;
 
 export async function schedule(userId, date) {
   const d = await gql(
@@ -256,6 +261,7 @@ export async function schedule(userId, date) {
   }));
 }
 
+const med = (m) => (/^video\//.test(m.contentType || "") ? { id: m.id, src: m.thumb || "", video: true, url: m.url || "" } : { id: m.id, src: m.thumb });
 const addr = (a) => (a ? [a.street1, a.city, [a.state, a.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ") : "");
 const text = (html) => String(html || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>\s*<p>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').trim();
 
@@ -292,10 +298,10 @@ export async function visit(eventId) {
     })),
     notes: (e.dispatchNotes || []).map((n) => ({ text: n.message, by: n.author, at: n.date })).reverse(),
     media: {
-      before: ba.flatMap((b) => (b.beforeMedia || []).map((m) => ({ id: m.id, ba: b.id, src: m.thumb }))),
-      after: ba.flatMap((b) => (b.afterMedia || []).map((m) => ({ id: m.id, ba: b.id, src: m.thumb }))),
-      event: (e.media || []).map((m) => ({ id: m.id, src: m.thumb })),
-      prop: (e.property?.media || []).map((m) => ({ id: m.id, src: m.thumb })),
+      before: ba.flatMap((b) => (b.beforeMedia || []).map((m) => ({ ...med(m), ba: b.id }))),
+      after: ba.flatMap((b) => (b.afterMedia || []).map((m) => ({ ...med(m), ba: b.id }))),
+      event: (e.media || []).map(med),
+      prop: (e.property?.media || []).map(med),
     },
     tracked: r2(tracked),
     done: r2(trackedHours(e.timeEntries, segs, {}, eventId)),
@@ -346,15 +352,13 @@ export const reopenEvent = (eventId) => gql(`mutation($e: SafeInt!) { reopenEven
 export const sendUpsell = (eventId, customerId, upsellId) =>
   gql(`mutation($i: SubmitUpsellInput!) { submitUpsell(input: $i) { id wasSent } }`, { i: { upsellId, eventId, customerId } });
 
-// ---------- photos ----------
-// The phone shrinks the photo and sends it here; we upload it to Homeworks' storage and
+// ---------- photos & videos ----------
+// The phone shrinks a photo and sends it here; we upload it to Homeworks' storage and
 // attach it. Doing the upload server-side avoids browser upload restrictions.
-export async function addPhoto({ eventId, propertyId, kind, contentType, data }) {
-  const bytes = Buffer.from(data, "base64");
-  if (!bytes.length) throw new UserError("The photo was empty.");
+async function uploadAndAttach({ eventId, propertyId, kind, contentType, bytes }) {
   const t = await gql(`mutation($c: String!, $s: SafeInt!) { createUpload(contentType: $c, size: $s) { key uploadUrl } }`, { c: contentType, s: bytes.length });
   const up = await fetch(t.createUpload.uploadUrl, { method: "PUT", headers: { "Content-Type": contentType }, body: bytes });
-  if (!up.ok) throw new Error(`Photo upload failed (${up.status}).`);
+  if (!up.ok) throw new Error(`Upload failed (${up.status}).`);
   const key = t.createUpload.key;
   if (kind === "event") {
     await gql(`mutation($e: SafeInt!, $k: String!) { addEventMedia(eventId: $e, tempFileName: $k) { id } }`, { e: eventId, k: key });
@@ -367,7 +371,70 @@ export async function addPhoto({ eventId, propertyId, kind, contentType, data })
     const m = kind === "before" ? "addBeforeMedia" : "addAfterMedia";
     await gql(`mutation($b: SafeInt!, $k: String!) { ${m}(beforeAndAfterId: $b, tempFileName: $k) { id } }`, { b: baId, k: key });
   }
+}
+
+export async function addPhoto({ eventId, propertyId, kind, contentType, data }) {
+  const bytes = Buffer.from(data, "base64");
+  if (!bytes.length) throw new UserError("The photo was empty.");
+  await uploadAndAttach({ eventId, propertyId, kind, contentType, bytes });
   return { ok: true };
+}
+
+// Videos are too big for one request, so the phone sends them in pieces (about 3 MB each).
+// The pieces wait in storage until the last one arrives; then a background job puts them
+// together, uploads the video to Homeworks and attaches it (that can take a few minutes).
+export const VIDEO_MAX_BYTES = 250 * 1024 * 1024;
+export const VIDEO_CHUNK_BYTES = 3 * 1024 * 1024;
+const vidKey = (id) => `crew-video-${id}`;
+const vidPart = (id, n) => `crew-video-${id}-part-${n}`;
+
+export async function videoStart({ id, eventId, propertyId, kind, contentType, size, userId, by }) {
+  if (!(size > 0)) throw new UserError("The video was empty.");
+  if (size > VIDEO_MAX_BYTES) throw new UserError("That video is too big (over 250 MB). Record a shorter one, about 2 minutes or less.");
+  const parts = Math.ceil(size / VIDEO_CHUNK_BYTES);
+  await setJSON(vidKey(id), { id, eventId, propertyId, kind, contentType, size, parts, userId, by, created: Date.now(), got: [] });
+  return { ok: true, id, chunk: VIDEO_CHUNK_BYTES, parts };
+}
+
+export async function videoChunk({ id, n, data, userId }) {
+  const meta = await getJSON(vidKey(id));
+  if (!meta || meta.userId !== userId) throw new UserError("That video upload expired. Add the video again.");
+  if (!Number.isInteger(n) || n < 0 || n >= meta.parts) throw new UserError("That piece of the video doesn't fit.");
+  const len = Buffer.byteLength(String(data || ""), "base64");
+  if (!len || len > VIDEO_CHUNK_BYTES + 16) throw new UserError("That piece of the video was the wrong size.");
+  await setJSON(vidPart(id, n), { d: String(data) });
+  if (!meta.got.includes(n)) { meta.got.push(n); await setJSON(vidKey(id), meta); }
+  return { ok: true, got: meta.got.length, parts: meta.parts };
+}
+
+// Returns the upload record when every piece is in; the caller then starts the background job.
+export async function videoReady({ id, userId }) {
+  const meta = await getJSON(vidKey(id));
+  if (!meta || meta.userId !== userId) throw new UserError("That video upload expired. Add the video again.");
+  const missing = [];
+  for (let n = 0; n < meta.parts; n++) if (!meta.got.includes(n)) missing.push(n);
+  if (missing.length) throw new UserError(`The video is missing ${missing.length} piece${missing.length === 1 ? "" : "s"}. Add it again.`);
+  if (!meta.token) { meta.token = randomToken(24); await setJSON(vidKey(id), meta); }
+  return meta;
+}
+
+// Runs in the background job: put the pieces together, upload, attach, clean up.
+export async function videoFinish(id, token) {
+  const meta = await getJSON(vidKey(id));
+  if (!meta || !meta.token || meta.token !== token) return { ok: false, reason: "Unknown video upload." };
+  // One buffer for the whole video, filled piece by piece, so memory stays near its size.
+  const whole = Buffer.alloc(meta.size);
+  let at = 0;
+  for (let n = 0; n < meta.parts; n++) {
+    const p = await getJSON(vidPart(id, n));
+    if (!p) return { ok: false, meta, reason: `Piece ${n + 1} of the video was missing.` };
+    at += Buffer.from(p.d, "base64").copy(whole, at);
+  }
+  const bytes = at === whole.length ? whole : whole.subarray(0, at);
+  await uploadAndAttach({ eventId: meta.eventId, propertyId: meta.propertyId, kind: meta.kind, contentType: meta.contentType, bytes });
+  for (let n = 0; n < meta.parts; n++) await del(vidPart(id, n));
+  await del(vidKey(id));
+  return { ok: true, meta, bytes: bytes.length };
 }
 
 export async function removePhoto({ kind, mediaId, ba, eventId, propertyId }) {
@@ -446,4 +513,47 @@ export async function editEntries({ eventId, userId, update = [], add = [], del 
     await setJSON(segKey(eventId), next);
   }
   return { ok: true, updated: update.length, deleted: del.length, added: made.length };
+}
+
+// ---------- shop work ----------
+// Time at the shop that isn't a visit (sharpening blades, fixing equipment). The person
+// stays on their shop / drive timer in Homeworks; this only marks the stretch so P4P can
+// pay it at base wage and leave it out of efficiency.
+const getShopRunning = () => getJSON("crew-shop-running", {});
+export const getShopWork = () => getJSON("crew-shop", []);
+
+export async function shopRunning() { return getShopRunning(); }
+
+export async function shopStart({ userIds, at, by }) {
+  const start = cleanTime(at);
+  const r = await getShopRunning();
+  const started = [];
+  for (const uid of userIds) if (!r[uid]) { r[uid] = { start, by: by || null }; started.push(uid); }
+  await setJSON("crew-shop-running", r);
+  return { ok: true, started };
+}
+
+export async function shopStop({ userIds, end, by }) {
+  const r = await getShopRunning();
+  const list = await getShopWork();
+  const stopped = [];
+  for (const uid of userIds) {
+    const rec = r[uid];
+    if (!rec) continue;
+    const e = Math.max(cleanTime(end, { notBefore: rec.start }), rec.start);
+    if (e - rec.start >= 60_000) list.push({ id: `${uid}-${rec.start}`, userId: Number(uid), start: rec.start, end: e, by: rec.by, stoppedBy: by || null });
+    delete r[uid];
+    stopped.push(Number(uid));
+  }
+  const cutoff = Date.now() - 400 * 86400_000;
+  await setJSON("crew-shop", list.filter((x) => x.end > cutoff));
+  await setJSON("crew-shop-running", r);
+  return { ok: true, stopped };
+}
+
+// Clocking out at the shop clock also ends any shop work.
+export async function stopShopForClockOut(userId, at) {
+  const r = await getShopRunning();
+  if (!r[userId]) return null;
+  return shopStop({ userIds: [userId], end: new Date(at).toISOString(), by: "shop clock-out" });
 }
