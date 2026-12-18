@@ -567,7 +567,7 @@ function renderSchedule() {
         const tag = status !== "open" ? `<div class="vtag done">${I.done}Visit</div>` : `<div class="vtag ${s.mow ? "mow" : ""}">${s.mow ? I.mow : I.home}${s.mow ? "Mow" : "Visit"}</div>`;
         return `<button class="visit ${status !== "open" ? "done" : ""}" type="button" data-v="${s.id}">
           ${tag}
-          <div><div class="t">${esc(s.title)}</div><div class="c">${esc(s.customer)}</div><div class="a">${esc(s.address)}</div><div class="chips">${chips}${s.bh ? `<span class="chip">${hm(hrs)} / BH ${s.bh}h</span>` : ""}</div></div>
+          <div><div class="t">${esc(s.title)}</div><div class="c">${esc(s.customer)}</div><div class="a">${esc(s.address)}</div><div class="chips">${s.days ? `<span class="chip">Day ${s.days.n} of ${s.days.of}</span>` : ""}${chips}${s.bh ? `<span class="chip">${hm(hrs)} / BH ${s.bh}h</span>` : ""}</div></div>
         </button>`;
       }).join("")}
     ${diff !== 0 || !crewList.length ? "" : `<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div class="label">Crew today</div><button class="linkbtn" type="button" id="shopbtn" style="font-weight:700;color:var(--green-700)">Shop work</button></div>

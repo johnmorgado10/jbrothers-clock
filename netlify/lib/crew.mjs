@@ -241,14 +241,24 @@ const MEDIA = `id thumb(width: 600, height: 600) contentType url`;
 
 export async function schedule(userId, date) {
   const d = await gql(
-    `query($u: SafeInt!, $d: Date!) { events(where: { isDeleted: false, startDate: { equals: $d }, users: { id: { equals: $u } } }, take: 200) {
-       id title status type startDate sortOrder budgetedHours recurringEventId
+    // Visits starting that day, plus multi-day visits that started earlier and run through it.
+    `fragment V on Event { id title status type startDate endDate sortOrder budgetedHours recurringEventId
        customer { fullName } property { address { street1 city state zip } }
-       users { id firstName lastName } timeEntries { id userId startedAt endedAt notes } } }`,
+       users { id firstName lastName } timeEntries { id userId startedAt endedAt notes } }
+     query($u: SafeInt!, $d: Date!) {
+       today: events(where: { isDeleted: false, startDate: { equals: $d }, users: { id: { equals: $u } } }, take: 200) { ...V }
+       ongoing: events(where: { isDeleted: false, startDate: { lt: $d }, endDate: { gte: $d }, users: { id: { equals: $u } } }, take: 100) { ...V } }`,
     { u: userId, d: date }
   );
   const running = await getRunning();
-  const list = d.events.filter((e) => e.status !== "CANCELLED").sort((a, b) => a.sortOrder - b.sortOrder);
+  const seen = new Set();
+  const all = [...d.ongoing, ...d.today].filter((e) => !seen.has(e.id) && seen.add(e.id));
+  const list = all.filter((e) => e.status !== "CANCELLED").sort((a, b) => (a.startDate === b.startDate ? a.sortOrder - b.sortOrder : a.startDate < b.startDate ? -1 : 1));
+  const dayNo = (e) => {
+    if (!e.endDate || e.endDate === e.startDate) return null;
+    const n = (x) => Date.parse(x + "T12:00:00Z") / 86400000;
+    return { n: Math.round(n(date) - n(e.startDate)) + 1, of: Math.round(n(e.endDate) - n(e.startDate)) + 1 };
+  };
   const segsAll = await Promise.all(list.map((e) => getSegments(e.id)));
   return list.map((e, i) => ({
     id: e.id, title: e.title, status: e.status, mow: !!e.recurringEventId && /mow|cut/i.test(e.title),
@@ -257,6 +267,7 @@ export async function schedule(userId, date) {
     tracked: r2(trackedHours(e.timeEntries, segsAll[i], running, e.id)),
     done: r2(trackedHours(e.timeEntries, segsAll[i], {}, e.id)),
     crew: e.users.map((u) => u.firstName),
+    days: dayNo(e),
     onJob: Object.entries(running).filter(([, r]) => r.eventId === e.id).map(([u]) => Number(u)),
   }));
 }

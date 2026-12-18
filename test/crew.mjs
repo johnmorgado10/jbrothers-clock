@@ -78,6 +78,14 @@ globalThis.fetch = async (url, opts = {}) => {
   if (q.includes("removeAfterMedia")) { const ba = event.beforeAndAfters.find((b) => b.id === v.b); ba.afterMedia = ba.afterMedia.filter((m) => m.id !== v.m); return d({ x: { id: 9 } }); }
   if (q.includes("createEventDispatchNote")) { event.dispatchNotes.push({ message: v.i.message, author: "Juan Morgado", date: iso(Date.now()) }); return d({ x: { id: 500 } }); }
   if (q.includes("closeEvent")) { event.status = "CLOSED"; return d({ closeEvent: { id: 500, status: "CLOSED" } }); }
+  if (q.includes("ongoing: events(where")) {
+    // Visit 500 is on v.d; visit 502 is a 3-day job that started two days before it.
+    const shift = (n) => new Date(Date.parse(v.d + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+    return d({
+      today: [{ ...event, startDate: v.d, endDate: null, timeEntries: entries.filter((e) => e.eventId === 500) }, { ...event, id: 501, status: "CANCELLED", sortOrder: 2, timeEntries: [] }],
+      ongoing: [{ ...event, id: 502, title: "Fall clean up", startDate: shift(-2), endDate: shift(0), sortOrder: 9, timeEntries: [] }],
+    });
+  }
   if (q.includes("events(where")) return d({ events: [{ ...event, timeEntries: entries.filter((e) => e.eventId === 500) }, { ...event, id: 501, status: "CANCELLED", sortOrder: 2, timeEntries: [] }] });
   if (q.includes("event(eventId")) return d({ event: { ...event, timeEntries: entries.filter((e) => e.eventId === 500) }, upsells: [{ id: 2410, name: "MULCH", textActive: true }] });
   return reply({ errors: [{ message: "unmocked query: " + q.slice(0, 80) }] });
@@ -125,7 +133,8 @@ t("forged session refused", r.status === 401, r);
 
 // ---- schedule & visit ----
 r = await call("crew/schedule", { body: { date: "2026-11-24" }, headers: juan });
-t("schedule hides cancelled visits", r.status === 200 && r.data.visits.length === 1 && r.data.visits[0].address === "33 Warrenton Rd, Baltimore, MD 21210", r.data);
+t("schedule hides cancelled visits", r.status === 200 && !r.data.visits.some((v) => v.id === 501), r.data);
+t("multi-day visit shows on its later days", r.data.visits.length === 2 && r.data.visits[0].id === 502 && r.data.visits[0].days.n === 3 && r.data.visits[0].days.of === 3 && r.data.visits[1].id === 500 && r.data.visits[1].days === null && r.data.visits[1].address === "33 Warrenton Rd, Baltimore, MD 21210", r.data.visits.map((v) => [v.id, v.days]));
 r = await call("crew/visit", { body: { eventId: 500 }, headers: juan });
 t("visit details", r.status === 200 && r.data.visit.visitNote === "Continue paver installation." && r.data.visit.phone === "(919) 491-9176" && r.data.visit.items[2].d === "Quikrete, 80 lb bags.", r.data.visit);
 t("crew list", r.data.crew.length === 4 && r.data.crew.every((c) => c.clockedIn === false), r.data.crew);
